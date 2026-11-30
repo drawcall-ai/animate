@@ -34,7 +34,7 @@ type Eye = { center: Object3D; ahead: Quaternion }
  * A model's face as the ARKit standard has it: the 52 blendshapes as morph targets with Apple's names, on whichever meshes they
  * move (a face, eyeballs, teeth, a tongue); morph targets of other names are left alone. The eyes turn by their `eyeLook`
  * shapes, which move the eyeballs and the lids, and look from the `LeftEye` and `RightEye` objects at their centres (Ready
- * Player Me's and Mixamo's bones), found in the model or, once a `Humanoid` has taken its bones, in its skeletons. Make it while
+ * Player Me's bones), found in the model or, once a `Humanoid` has taken its bones, in its skeletons. Make it while
  * the head faces the way the model does: each eye's ahead is the model's +Z then. An eye without its object looks ahead.
  */
 export class ArkitFace implements Face {

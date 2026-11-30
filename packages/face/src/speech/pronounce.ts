@@ -1,4 +1,4 @@
-// How words are pronounced, from the CMU pronouncing dictionary: imported lazily, the dictionary being 4.5 MB.
+// How words are pronounced, from the CMU pronouncing dictionary.
 
 import { dictionary } from "cmu-pronouncing-dictionary"
 import { parseArpabet, VOWEL } from "./speech"

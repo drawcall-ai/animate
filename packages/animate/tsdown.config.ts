@@ -11,5 +11,5 @@ export default defineConfig({
   // eager: the private packages' declarations are emitted from their sources, which this tsconfig does not include;
   // what they mark @internal is theirs alone and is left out
   dts: { tsc: { eager: true }, compilerOptions: { stripInternal: true } },
-  deps: { alwaysBundle: [/^@drawcall\/(ik|humanoid|hand|locomotion|face)$/], neverBundle: ["#align", /^node:/] },
+  deps: { alwaysBundle: [/^@drawcall\/(ik|humanoid|hand|locomotion|face)$/], neverBundle: ["#align"] },
 })

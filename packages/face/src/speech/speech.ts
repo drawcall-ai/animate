@@ -21,7 +21,7 @@ export interface Speech {
   readonly words: readonly Word[]
   readonly phones: readonly Phone[]
   /** RMS loudness at 100 frames a second */
-  readonly energy: readonly number[]
+  readonly loudness: readonly number[]
   /** pitch (Hz) at 100 frames a second, 0 where unvoiced */
   readonly pitch: readonly number[]
 }
@@ -39,6 +39,11 @@ const ARPABET = new Set("AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K 
 
 /** whether `p` is an ARPAbet phone without its stress digit */
 export const isArpabet = (p: string) => ARPABET.has(p)
+
+/** whether `value` is a finite number */
+export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
+/** whether `value` is a non-null object */
+export const isObject = (value: unknown): value is object => typeof value === "object" && value !== null
 
 /** the ARPAbet vowels */
 export const VOWEL = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)$/

@@ -10,14 +10,14 @@ export class Line {
   readonly ends: number
   /** the time into the recording heard (s) */
   t = 0
-  readonly #heard: (() => number) | undefined
+  readonly #heardTime: (() => number) | undefined
 
-  /** Throws on phrases that misdirect `speech`, an unknown phone or a silent recording. `heard`: the time into the recording heard as a frame is shown (s); without it, the time the line has been updated. */
-  constructor(speech: Speech, phrases: readonly Phrase[], heard: (() => number) | undefined) {
+  /** Throws on phrases that misdirect `speech` or a silent recording. `heardTime`: the time into the recording heard as a frame is shown (s); without it, the time the line has been updated. */
+  constructor(speech: Speech, phrases: readonly Phrase[], heardTime: (() => number) | undefined) {
     this.articulation = new Articulation(speech.phones)
     this.direction = new Direction(speech, phrases)
     this.ends = Math.max(this.articulation.rests, speech.words[speech.words.length - 1]?.end ?? 0)
-    this.#heard = heard
+    this.#heardTime = heardTime
   }
 
   /** heard to its end */
@@ -27,12 +27,12 @@ export class Line {
 
   /** Moves on by a frame of `dt` (s), reading the clock it hears once. */
   advance(dt: number): void {
-    if (!this.#heard) {
+    if (!this.#heardTime) {
       this.t += dt
       return
     }
-    const t = this.#heard()
-    if (!Number.isFinite(t)) throw new Error(`speak: heard gave ${t}`)
+    const t = this.#heardTime()
+    if (!Number.isFinite(t)) throw new Error(`speak: heardTime gave ${t}`)
     this.t = t
   }
 }

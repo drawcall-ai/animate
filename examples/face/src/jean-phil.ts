@@ -8,7 +8,7 @@ export const jeanPhil = () =>
   new CachedRigLoader().loadAsync({
     object: async (loader) => {
       const { scene } = await loader.loadAsync("jean-phil.glb").catch((error: unknown) => {
-        throw new Error("jean-phil.glb did not load: copy it into public/ with `pnpm data <dir>`", { cause: error })
+        throw new Error("jean-phil.glb did not load: copy it from @drawcall/rig's examples/face/public into public/", { cause: error })
       })
       scene.rotation.y = -Math.PI / 2
       scene.scale.setScalar(1.8)

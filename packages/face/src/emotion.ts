@@ -223,7 +223,7 @@ export const isEmotion = (name: string): name is Emotion => Object.hasOwn(MANNER
 /** The emotions a face shows. */
 export const EMOTIONS: readonly Emotion[] = Object.keys(MANNER).filter(isEmotion)
 
-/** A quick expression on a single word of a line: one of `REACTIONS`. */
+/** A quick expression on a single word of a line. */
 export type Reaction = "browFlash" | "smirk" | "wince" | "sneer" | "gasp"
 
 /** each quick expression for a single word */
@@ -236,8 +236,6 @@ export const REACTION: Record<Reaction, Expression> = {
 }
 
 export const isReaction = (name: string): name is Reaction => Object.hasOwn(REACTION, name)
-/** The quick expressions on single words of a line. */
-export const REACTIONS: readonly Reaction[] = Object.keys(REACTION).filter(isReaction)
 
 /** `parts` weighted over `base`, which takes what their weights leave of 1 (they are scaled down to 1 if they sum past it). */
 export function blend(parts: readonly (readonly [Manner, number])[], base: Manner = neutral): Manner {

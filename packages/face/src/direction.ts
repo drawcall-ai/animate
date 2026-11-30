@@ -1,7 +1,7 @@
 // What a line asks of the face at each moment, from its prosody (loudness, pitch, pauses) and its phrases: the emotion, accents
 // on stressed words, glances, phrase ends and reactions. Pure functions of time (s into the recording); the planner adds inertia.
 
-import type { Speech, Word } from "./speech/speech"
+import { finite, isObject, type Speech, type Word } from "./speech/speech"
 import { MathUtils } from "three"
 import { add, type Expression, weightsOf } from "./blendshapes"
 import { blend, type Emotion, type HeadTurn, isEmotion, isReaction, MANNER, type Manner, REACTION, type Reaction } from "./emotion"
@@ -44,9 +44,7 @@ const smooth = (values: readonly number[], r: number) =>
     return near.reduce((a, b) => a + b, 0) / near.length
   })
 
-const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v)
 const unit = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1
-const isObject = (v: unknown): v is object => typeof v === "object" && v !== null
 
 /** Whether `value` (parsed JSON) is a list of `Phrase`. */
 export function isPhrases(value: unknown): value is Phrase[] {
@@ -106,6 +104,9 @@ export interface Delivery {
   squint: number
 }
 
+/** the delivery of no phrase */
+export const PLAIN: Readonly<Delivery> = { head: { yaw: 0, pitch: 0, roll: 0 }, smile: 0, brows: 0, squint: 0 }
+
 /** A line's direction, from its speech and phrases. */
 export class Direction {
   /** stressed moments: the phrases' emphasis strongly, other loud words lightly */
@@ -130,7 +131,7 @@ export class Direction {
     for (const p of phrases) check(p, words)
     this.#speech = speech
     this.#phrases = phrases
-    const loud = smooth(speech.energy, 3),
+    const loud = smooth(speech.loudness, 3),
       peak = loud.reduce((m, x) => Math.max(m, x), -Infinity)
     if (loud.length && !(peak > 0)) throw new Error("speak: the speech has no sound")
     this.#loud = loud.map((x) => x / peak)
@@ -210,7 +211,7 @@ export class Direction {
 
   /** the phrases' head and expression at `t`, eased in and out at their words */
   delivery(t: number): Delivery {
-    const out: Delivery = { head: { yaw: 0, pitch: 0, roll: 0 }, smile: 0, brows: 0, squint: 0 }
+    const out: Delivery = { ...PLAIN, head: { ...PLAIN.head } }
     for (const p of this.#phrases) {
       const a = this.#speech.words[p.words[0]].start - 0.25,
         b = this.#speech.words[p.words[1]].end + 0.35

@@ -38,7 +38,7 @@ test("shuts the lips on m whatever the emotion and the line's reactions ask", ()
 
 test("speaks a line made without its recording, evenly", () => {
   const { planner, frame, weight } = faced()
-  planner.speak({ ...AH_MA, energy: [], pitch: [] })
+  planner.speak({ ...AH_MA, loudness: [], pitch: [] })
   let jaw = 0
   while (planner.speaking) {
     frame(DT)
@@ -50,7 +50,7 @@ test("speaks a line made without its recording, evenly", () => {
 test("keeps to the clock it hears, and is over only once that clock reaches the line's end", () => {
   const { planner, frame, weight } = faced()
   let clock = 0
-  planner.speak(AH_MA, { heard: () => clock })
+  planner.speak(AH_MA, { heardTime: () => clock })
   for (let i = 0; i < 90; i++) frame(DT)
   expect(weight("jawOpen")).toBeLessThan(0.03)
   expect(planner.speaking).toBe(true)
@@ -114,7 +114,7 @@ test("refuses a line it cannot say, naming what is wrong", () => {
   expect(phrases({ words: [1, 0] })).toThrow("phrase [1, 0] runs backwards")
   expect(phrases({ words: [0, 0], emphasis: [1] })).toThrow("phrase [0, 0] names word 1 outside it")
   expect(phrases({ words: [0, 1], smile: 2 })).toThrow("phrase [0, 1] has a smile of 2")
-  expect(() => planner.speak({ ...AH_MA, energy: Array(100).fill(0) })).toThrow("the speech has no sound")
+  expect(() => planner.speak({ ...AH_MA, loudness: Array(100).fill(0) })).toThrow("the speech has no sound")
   expect(planner.speaking).toBe(false)
   // phrases written `as const`, or loaded as JSON and checked
   planner.speak(AH_MA, { phrases: [{ words: [0, 1], emphasis: [1], react: [{ word: 0, reaction: "smirk" }] }] as const })

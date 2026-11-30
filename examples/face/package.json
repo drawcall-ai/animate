@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "data": "node scripts/data.mjs",
     "dev": "vite --host",
     "build": "vite build",
     "typecheck": "tsc --noEmit"

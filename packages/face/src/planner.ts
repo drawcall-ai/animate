@@ -9,7 +9,7 @@ import type { Goal } from "@drawcall/ik"
 import type { Speech } from "./speech/speech"
 import { MathUtils, type Vector3 } from "three"
 import { add, type BlendShape, type Expression, weightsOf } from "./blendshapes"
-import { type Delivery, type Phrase, pulse } from "./direction"
+import { type Delivery, type Phrase, PLAIN, pulse } from "./direction"
 import { blend, type Emotion, isEmotion, MANNER, type Manner } from "./emotion"
 import type { Face } from "./face"
 import { Gaze } from "./gaze"
@@ -36,7 +36,7 @@ export interface SpeakOptions {
    * say. Default: the time the planner has been updated since `speak`, which keeps to a sound started with it only while frames
    * keep coming. The line is over only once this reaches its end, so a clock that stands still keeps it going.
    */
-  readonly heard?: () => number
+  readonly heardTime?: () => number
 }
 
 /** how far each shape that parts the lips gives way to their shutting on a p, b or m, whatever else asks for it; a frown keeps half,
@@ -56,8 +56,6 @@ const YIELDS: readonly (readonly [BlendShape, number])[] = [
 ]
 /** the upper face may push past 1 (an accent on a held expression); the mouth stays within its shapes */
 const UPPER = /^(brow|cheekSquint|eyeSquint)/
-/** the delivery of no line */
-const PLAIN: Delivery = { head: { yaw: 0, pitch: 0, roll: 0 }, smile: 0, brows: 0, squint: 0 }
 
 let planners = 0
 
@@ -91,9 +89,9 @@ export class FacePlanner {
     return !!this.#line
   }
 
-  /** Says `speech` from now on, in place of any line it says, its sound to start now. Throws on malformed speech or phrases, naming what is wrong. */
-  speak(speech: Speech, { phrases = [], heard }: SpeakOptions = {}): void {
-    this.#line = new Line(speech, phrases, heard)
+  /** Says `speech` from now on, in place of any line it says, its sound to start now. Throws on malformed phrases and a silent recording, naming what is wrong. */
+  speak(speech: Speech, { phrases = [], heardTime }: SpeakOptions = {}): void {
+    this.#line = new Line(speech, phrases, heardTime)
   }
 
   /** A frame of `dt` (s): sets the face and returns the head's goals. Throws on an unknown emotion or an intensity outside 0…1. */

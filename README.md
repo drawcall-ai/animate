@@ -10,7 +10,7 @@ pnpm tennis       # the rigged tennis player's forehand, two-handed backhand and
 pnpm match        # two rigged tennis players rally a ball simulated by @drawcall/physics
 pnpm controller   # the rigged soldier on a physics capsule, by keyboard or gamepad; R carries the PAC-9 rifle
 pnpm grip         # a bare hand gripping changeable things
-pnpm face         # Jean Phil, his face rigged by @drawcall/rig, feels and speaks lines (first `pnpm -F @drawcall/example-face data <dir>` copies his model in)
+pnpm face         # Jean Phil, his face rigged by @drawcall/rig, feels and speaks lines (first copy `jean-phil.glb` from @drawcall/rig's `examples/face/public` into `examples/face/public`)
 ```
 
 A release is a `v*` tag, which publishes `@drawcall/animate` at that version.

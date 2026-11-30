@@ -37,7 +37,7 @@ export class CachedSpeechAlignmentLoader {
     const { CacheEntry, publicFile } = await import("@drawcall/cache")
     const entry = new CacheEntry({
       // named after the package, as global entries share keys across apps; bumped when the alignment or its JSON changes
-      version: "animate/speech-alignment@1",
+      version: "animate/speech-alignment@2",
       basePath: this.#cachePath,
       dependencies: { audio: { value: audio }, text: { value: text } },
     })

@@ -26,14 +26,13 @@ const SHAPES = [
   ...(["Left", "Right"] as const).flatMap((side) => (["In", "Out", "Up", "Down"] as const).map((way) => `eyeLook${way}${side}` as const)),
 ] as const
 
-/** The procedural humanoid with a face on its head: a mesh with some ARKit shapes and one of another name, and eye bones resting turned by `eyeRest`. */
-export function faced({ eyeRest = new Quaternion() } = {}) {
+/** The procedural humanoid with a face on its head: a mesh with some ARKit shapes and one of another name, and eye bones. */
+export function faced() {
   const body = new Humanoid()
   const head = body.get("head")
   const eyes = (["LeftEye", "RightEye"] as const).map((name, i) => {
     const eye = Object.assign(new Bone(), { name })
     eye.position.set(i ? -0.032 : 0.032, 0.1, 0.08)
-    eye.quaternion.copy(eyeRest)
     head.add(eye)
     return eye
   })
@@ -64,7 +63,7 @@ export function faced({ eyeRest = new Quaternion() } = {}) {
   }
   /** a frame: the planner's goals solved with the body standing upright */
   const frame = (dt: number, demeanor?: Demeanor) => solve(body, [posture(body, body.uprightPose), ...planner.update(dt, demeanor)], dt)
-  return { body, head, face, planner, mesh, weight, looking, frame }
+  return { planner, head, weight, looking, frame }
 }
 
 /** "ah, ma": an open vowel, the lips shut on m, and another */
@@ -78,6 +77,6 @@ export const AH_MA: Speech = {
     { arpabet: "M", stress: 0, time: 0.5, start: 0.45, end: 0.55 },
     { arpabet: "AA", stress: 1, time: 0.675, start: 0.55, end: 0.8 },
   ],
-  energy: Array(100).fill(0.1),
+  loudness: Array(100).fill(0.1),
   pitch: Array(100).fill(120),
 }

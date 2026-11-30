@@ -1,6 +1,6 @@
 export type { BlendShape, Expression } from "./blendshapes"
 export { isPhrases, type Phrase } from "./direction"
-export { type Emotion, EMOTIONS, type HeadTurn, isEmotion, type Reaction, REACTIONS } from "./emotion"
+export { type Emotion, EMOTIONS, type HeadTurn, isEmotion, type Reaction } from "./emotion"
 export { ArkitFace, type ArkitFaceOptions, type Eyes, type Face, type Look } from "./face"
 export { type Demeanor, FacePlanner, type SpeakOptions } from "./planner"
 export { CachedSpeechAlignmentLoader, type SpeechAlignmentCacheOptions, type SpeechAlignmentRequest } from "./speech/align/loader"

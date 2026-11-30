@@ -140,7 +140,7 @@ play.addEventListener("click", async () => {
   // refreshes on
   acting.speak(line.speech, {
     phrases: line.phrases,
-    heard: () => context.currentTime - startedAt - (context.outputLatency || 0) - context.baseLatency + 2 * dt,
+    heardTime: () => context.currentTime - startedAt - (context.outputLatency || 0) - context.baseLatency + 2 * dt,
   })
 })
 play.textContent = "Play"

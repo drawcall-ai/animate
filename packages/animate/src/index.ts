@@ -44,7 +44,6 @@ export {
   type Phone,
   type Phrase,
   type Reaction,
-  REACTIONS,
   type Samples,
   type SpeakOptions,
   type Speech,

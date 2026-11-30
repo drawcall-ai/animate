@@ -1,4 +1,4 @@
-import { isArpabet, parseArpabet, type Phone, type Speech, VOWEL } from "./speech"
+import { finite, isArpabet, isObject, parseArpabet, type Phone, type Speech, VOWEL } from "./speech"
 
 /** Mono samples, such as a Web Audio `AudioBuffer`. */
 export interface Samples {
@@ -10,7 +10,7 @@ export interface Samples {
  * A phone an aligner timed (s from the start of the recording). `arpabet` is its symbol as Montreal Forced Aligner's ARPA models write it
  * (`AA1`, `B`): convert other aligners' output to this, and drop silence labels (`sil`, `sp`, `spn`). A trailing stress digit sets
  * the stress; `stress` (on `Phone.stress`'s scale, not an ARPAbet digit) applies to a symbol without one; with neither, a vowel is
- * unstressed (0.3). `time`, when the mouth hits the phone, is the middle of its span unless given.
+ * unstressed (0.3). `time`, its acoustic centre, is the middle of its span unless given.
  */
 export interface TranscriptPhone {
   readonly arpabet: string
@@ -27,9 +27,6 @@ export interface TranscriptWord {
   readonly end: number
   readonly phones?: readonly TranscriptPhone[]
 }
-
-const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
-const isObject = (value: unknown): value is object => typeof value === "object" && value !== null
 
 /** Whether `value` (parsed JSON) is a list of `TranscriptWord`. */
 export function isTranscriptWords(value: unknown): value is TranscriptWord[] {
@@ -96,9 +93,8 @@ const FRAME = 0.01
  * hand, or by a speech service's word timings) the speech has neither, and a face says it evenly. Words with nothing spoken (a lone
  * dash) are dropped, so `Speech.words`, which phrases index, can be shorter than the transcript. A word's phones are used as given
  * (by `CachedSpeechAlignmentLoader` or another aligner); a word without is looked up in the CMU pronouncing dictionary, loaded only
- * then, and its phones laid out within the word. Throws on an unknown phone, a word with no pronunciation (digits: spell numbers
- * out), and a transcript `isTranscriptWords` refuses: a word whose span is not finite and in order (start ≤ end), one that starts
- * before the one before it, a malformed phone, and phones out of time order.
+ * then, and its phones laid out within the word. Throws, naming what is wrong, on a malformed transcript (a span that is not
+ * finite and in order, words or phones out of order, an unknown phone) and on a word with no pronunciation (digits: spell numbers out).
  */
 export async function createSpeech(transcript: readonly TranscriptWord[], audio?: Samples): Promise<Speech> {
   for (const [i, w] of transcript.entries()) {
@@ -111,7 +107,7 @@ export async function createSpeech(transcript: readonly TranscriptWord[], audio?
   return {
     words: words.map(({ text, start, end }) => ({ text, start, end })),
     phones: await laidOut(words),
-    energy: samples ? energy(samples, rate) : [],
+    loudness: samples ? loudness(samples, rate) : [],
     pitch: samples ? pitch(samples, rate) : [],
   }
 }
@@ -125,7 +121,7 @@ async function laidOut(words: readonly TranscriptWord[]): Promise<Phone[]> {
       out.push(...w.phones.map(aligned))
       continue
     }
-    // the dictionary is 4.5 MB: it loads only once a word needs it
+    // (the dictionary is 4.5 MB: it loads only once a word needs it)
     dictionary ??= await import("./pronounce")
     const phones = dictionary.pronounce(w.text)
     const start = w.start + SHIFT,
@@ -159,7 +155,7 @@ function aligned({ arpabet: symbol, start, end, time = (start + end) / 2, stress
 }
 
 /** RMS loudness per frame; a frame's samples are rounded from its exact span, so the track stays at 100 a second */
-function energy(x: Float32Array, rate: number): number[] {
+function loudness(x: Float32Array, rate: number): number[] {
   const hop = rate * FRAME,
     out: number[] = []
   for (let i = 0; Math.round((i + 1) * hop) <= x.length; i++) {

@@ -19,16 +19,4 @@ function frame(dt: number) {
 }
 ```
 
-```ts
-const acting = new FacePlanner(new ArkitFace(character), body)
-const speech = await createSpeech(transcript, audioBuffer) // ahead of time
-
-function frame(dt: number) {
-  const goals = [...locomotion.update(dt, { position, velocity, taken: ["head"] }), ...acting.update(dt, { emotion: "happy", lookAt: camera.position })]
-  solve(body, goals, dt)
-}
-
-acting.speak(speech) // as its sound starts
-```
-
 The package ships its skill in `skills/animate`: how the frame loop, goals, planners, grips and faces fit together, for people and agents.

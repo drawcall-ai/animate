@@ -36,11 +36,11 @@ test("drops what is not spoken, looks words up, guesses unknown ones keeping the
 })
 
 test("measures loudness and pitch at 100 frames a second, whatever the sample rate, and neither without a recording", async () => {
-  expect((await createSpeech([{ text: "odd", start: 0.1, end: 0.5 }])).energy).toEqual([])
+  expect((await createSpeech([{ text: "odd", start: 0.1, end: 0.5 }])).loudness).toEqual([])
   const speech = await createSpeech([], audio)
-  expect(speech.energy.length).toBe(100)
+  expect(speech.loudness.length).toBe(100)
   // at 22050 Hz a frame is 220.5 samples
-  expect((await createSpeech([], { sampleRate: 22050, getChannelData: () => tone.subarray(0, 22050) })).energy.length).toBe(100)
+  expect((await createSpeech([], { sampleRate: 22050, getChannelData: () => tone.subarray(0, 22050) })).loudness.length).toBe(100)
   const voiced = speech.pitch.filter((f) => f > 0)
   expect(voiced.length).toBeGreaterThan(80)
   expect(voiced.every((f) => Math.abs(f - 150) < 5)).toBe(true)
