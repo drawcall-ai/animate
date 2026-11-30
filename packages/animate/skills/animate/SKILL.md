@@ -171,7 +171,7 @@ const speech = await createSpeech(transcript, buffer)
 
 `acting.speak(speech, { phrases, heardTime })` says it from then on, in the emotion each update gives, and `acting.speaking` stays true until it is over. Start the sound in the same moment, and pass `heardTime`, the time into the recording the listener hears as the frame shows, read from the audio clock, less its latency, plus the two refreshes before the frame being drawn reaches the screen: `() => context.currentTime - startedAt - (context.outputLatency || 0) - context.baseLatency + 2 * dt`, with `dt` the last frame's (`outputLatency` is undefined in some browsers). Without it the line runs on the frames' `dt`, which falls behind the sound whenever frames stall.
 
-`phrases` direct the line; a phrase's emotion overrides the one `update` gives. Their word indices count into `speech.words`, which drops what is not spoken (a lone dash), so count them after `createSpeech`. Check phrases loaded as JSON with `isPhrases`.
+`phrases` direct the line; a phrase's emotion overrides the one `update` gives. Their word indices count into `speech.words`, which drops what is not spoken (a lone dash), so count them after `createSpeech`. `speak` checks phrases as they come, so phrases parsed from JSON, such as a language model's, go in as they are.
 
 ## Over time
 

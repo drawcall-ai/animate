@@ -46,13 +46,8 @@ const smooth = (values: readonly number[], r: number) =>
 
 const unit = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1
 
-/** Whether `value` (parsed JSON) is a list of `Phrase`. */
-export function isPhrases(value: unknown): value is Phrase[] {
-  return Array.isArray(value) && value.every((p) => misdirection(p) === undefined)
-}
-
 /** what is wrong with `p` as a phrase of a line of `count` words, if anything */
-function misdirection(p: unknown, count = Infinity): string | undefined {
+function misdirection(p: unknown, count: number): string | undefined {
   if (!isObject(p)) return `a phrase is ${JSON.stringify(p)}, not an object`
   const get = (key: keyof Phrase): unknown => Reflect.get(p, key)
   const words = get("words")

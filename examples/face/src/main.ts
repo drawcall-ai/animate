@@ -1,54 +1,16 @@
-import {
-  ArkitFace,
-  CachedSpeechAlignmentLoader,
-  createSpeech,
-  EMOTIONS,
-  FacePlanner,
-  Humanoid,
-  isEmotion,
-  isPhrases,
-  LocomotionPlanner,
-  solve,
-} from "@drawcall/animate"
+import { ArkitFace, createSpeech, EMOTIONS, FacePlanner, Humanoid, isEmotion, LocomotionPlanner, solve } from "@drawcall/animate"
 import { wrinkles } from "@drawcall/rig"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, SkinnedMesh, Timer, Vector3, WebGPURenderer } from "three/webgpu"
 import { jeanPhil } from "./jean-phil"
+import { LINES } from "./lines"
 
 // Jean Phil, his face rigged by @drawcall/rig, stands as a humanoid of @drawcall/animate and looks at the camera in the emotion
-// picked, and says the line picked when Play is pressed (public/speech/<line>.mp3, directed by <line>.phrases.json), its words and
-// phones timed by forced alignment, which the cache plugin runs in Node.
+// picked, and says the line picked when Play is pressed (lines.ts), its words and phones timed by forced alignment, which
+// the cache plugin runs in Node.
 
-// one literal load per line, so that the cache plugin aligns each
-const alignments = new CachedSpeechAlignmentLoader()
-const ALIGNED = {
-  happy: () =>
-    alignments.loadAsync({ audio: "/speech/happy.mp3", text: "Oh, this is wonderful news! You actually did it! I knew you could. I always, always knew it!" }),
-  sad: () =>
-    alignments.loadAsync({
-      audio: "/speech/sad.mp3",
-      text: "I waited for her at the station all evening. She never came. I suppose I always knew she wouldn't.",
-    }),
-  angry: () =>
-    alignments.loadAsync({ audio: "/speech/angry.mp3", text: "No. Absolutely not! Who told you that you could touch my moustache? Get out. Get out, now!" }),
-  scared: () =>
-    alignments.loadAsync({
-      audio: "/speech/scared.mp3",
-      text: "Wait. Did you hear that? Something is moving upstairs. Please, please tell me you locked the door.",
-    }),
-  disgusted: () =>
-    alignments.loadAsync({
-      audio: "/speech/disgusted.mp3",
-      text: "Ugh. What is that smell? Oh no, no, no. Is that... cheese? Take it away. That is revolting.",
-    }),
-  surprised: () =>
-    alignments.loadAsync({
-      audio: "/speech/surprised.mp3",
-      text: "What?! You are kidding me! He actually said yes? After all these years? I cannot believe it!",
-    }),
-}
-type LineName = keyof typeof ALIGNED
-const isLine = (name: string): name is LineName => Object.hasOwn(ALIGNED, name)
+type LineName = keyof typeof LINES
+const isLine = (name: string): name is LineName => Object.hasOwn(LINES, name)
 
 const element = <T extends HTMLElement>(id: string, type: new () => T): T => {
   const found = document.getElementById(id)
@@ -58,7 +20,7 @@ const element = <T extends HTMLElement>(id: string, type: new () => T): T => {
 const play = element("play", HTMLButtonElement),
   linePicker = element("line", HTMLSelectElement),
   emotionPicker = element("emotion", HTMLSelectElement)
-for (const name of Object.keys(ALIGNED)) linePicker.add(new Option(`line: ${name}`, name))
+for (const name of Object.keys(LINES)) linePicker.add(new Option(`line: ${name}`, name))
 for (const name of EMOTIONS) emotionPicker.add(new Option(`feeling: ${name}`, name))
 // what fails to load says so on the page, not only in the console
 const failed = (error: unknown) => (play.textContent = error instanceof Error ? error.message : String(error))
@@ -96,13 +58,11 @@ const fetched = async (url: string) => {
 const context = new AudioContext()
 /** a line ready to say: its sound, its speech and its direction */
 const lineOf = async (name: LineName) => {
-  const [buffer, transcript, phrases] = await Promise.all([
+  const [buffer, transcript] = await Promise.all([
     fetched(`/speech/${name}.mp3`).then(async (response) => context.decodeAudioData(await response.arrayBuffer())),
-    ALIGNED[name](),
-    fetched(`/speech/${name}.phrases.json`).then((response): Promise<unknown> => response.json()),
+    LINES[name].aligned(),
   ])
-  if (!isPhrases(phrases)) throw new Error(`/speech/${name}.phrases.json holds no phrases`)
-  return { buffer, phrases, speech: await createSpeech(transcript, buffer) }
+  return { buffer, phrases: LINES[name].phrases, speech: await createSpeech(transcript, buffer) }
 }
 
 const [rig] = await Promise.all([jeanPhil(), renderer.init()])
@@ -117,7 +77,7 @@ const locomotion = new LocomotionPlanner(body)
 const acting = new FacePlanner(new ArkitFace(rig.object), body)
 const lines = new Map(
   await Promise.all(
-    Object.keys(ALIGNED)
+    Object.keys(LINES)
       .filter(isLine)
       .map(async (name) => [name, await lineOf(name)] as const),
   ),

@@ -39,7 +39,6 @@ export {
   FacePlanner,
   type HeadTurn,
   isEmotion,
-  isPhrases,
   type Look,
   type Phone,
   type Phrase,

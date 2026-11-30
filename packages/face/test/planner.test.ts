@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from "three"
 import { expect, test } from "vitest"
-import { isPhrases, type Phrase } from "../src"
+import type { Phrase } from "../src"
 import { AH_MA, faced } from "./faced"
 
 const DT = 1 / 60
@@ -116,9 +116,7 @@ test("refuses a line it cannot say, naming what is wrong", () => {
   expect(phrases({ words: [0, 1], smile: 2 })).toThrow("phrase [0, 1] has a smile of 2")
   expect(() => planner.speak({ ...AH_MA, loudness: Array(100).fill(0) })).toThrow("the speech has no sound")
   expect(planner.speaking).toBe(false)
-  // phrases written `as const`, or loaded as JSON and checked
+  // phrases parsed from JSON are checked as they are
+  expect(() => planner.speak(AH_MA, { phrases: JSON.parse('[{ "words": [0, 1], "emotion": "glee" }]') })).toThrow('phrase [0, 1] has no emotion "glee"')
   planner.speak(AH_MA, { phrases: [{ words: [0, 1], emphasis: [1], react: [{ word: 0, reaction: "smirk" }] }] as const })
-  expect(isPhrases([{ words: [0, 1], emotion: "happy", react: [{ word: 1, reaction: "smirk" }] }])).toBe(true)
-  expect(isPhrases([{ words: [0, 1], emotion: "glee" }])).toBe(false)
-  expect(isPhrases([{ words: [0, 1], react: [{ word: 1, reaction: "smirk", intensity: -0.5 }] }])).toBe(false)
 })
