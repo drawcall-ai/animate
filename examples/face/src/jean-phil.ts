@@ -9,7 +9,7 @@ export const jeanPhil = () =>
     object: async () => {
       const { ModelLoader } = await import("@drawcall/rig")
       const { scene } = await new ModelLoader().loadAsync("jean-phil.glb").catch((error: unknown) => {
-        throw new Error("jean-phil.glb did not load: put the model @drawcall/rig's browser example rigs into public/", { cause: error })
+        throw new Error("jean-phil.glb did not load: it is supplied separately, not distributed; put it into public/", { cause: error })
       })
       scene.rotation.y = -Math.PI / 2
       scene.scale.setScalar(1.8)
