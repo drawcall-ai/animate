@@ -1,5 +1,4 @@
 import { ArkitFace, createSpeech, EMOTIONS, FacePlanner, Humanoid, isEmotion, LocomotionPlanner, solve } from "@drawcall/animate"
-import { wrinkles } from "@drawcall/rig"
 import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, SkinnedMesh, Timer, Vector3, WebGPURenderer } from "three/webgpu"
 import { jeanPhil } from "./jean-phil"
@@ -66,7 +65,6 @@ const lineOf = async (name: LineName) => {
 }
 
 const [rig] = await Promise.all([jeanPhil(), renderer.init()])
-await wrinkles(rig.object)
 // a body takes the bones anywhere, while a skinned mesh's bounds stay where it was bound: never cull it on those
 rig.object.traverse((o) => {
   if (o instanceof SkinnedMesh) o.frustumCulled = false

@@ -6,14 +6,17 @@ import { CachedRigLoader } from "@drawcall/rig"
 
 export const jeanPhil = () =>
   new CachedRigLoader().loadAsync({
-    object: async (loader) => {
-      const { scene } = await loader.loadAsync("jean-phil.glb").catch((error: unknown) => {
-        throw new Error("jean-phil.glb did not load: copy it from @drawcall/rig's examples/face/public into public/", { cause: error })
+    object: async () => {
+      const { ModelLoader } = await import("@drawcall/rig")
+      const { scene } = await new ModelLoader().loadAsync("jean-phil.glb").catch((error: unknown) => {
+        throw new Error("jean-phil.glb did not load: put the model @drawcall/rig's browser example rigs into public/", { cause: error })
       })
       scene.rotation.y = -Math.PI / 2
       scene.scale.setScalar(1.8)
       scene.position.y = 0.49 * 1.8
-      return scene
+      // the rig keeps its root's transform: an unturned, unscaled root is what a Humanoid and a face take as facing +Z
+      const { Group } = await import("three")
+      return new Group().add(scene)
     },
     skeleton: [
       { name: "hips", position: [0, 0.774, -0.009] },

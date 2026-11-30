@@ -12,7 +12,7 @@ import { Spring } from "./spring"
 /** where the lids rest, of a blink: a little over the iris (an open stare reads as alarm) */
 const LIDS = 0.1
 /** how far an eye turns (rad) */
-const EYE = { side: 0.6, up: 0.4, down: 0.5 }
+const EYE = { side: 0.5, up: 0.4, down: 0.5 }
 const AHEAD: Eyes = { left: { yaw: 0, pitch: 0 }, right: { yaw: 0, pitch: 0 } }
 
 const clamp = MathUtils.clamp

@@ -35,10 +35,11 @@ type Eye = { center: Object3D; ahead: Quaternion }
  * move (a face, eyeballs, teeth, a tongue); morph targets of other names are left alone. The eyes turn by their `eyeLook`
  * shapes, which move the eyeballs and the lids, and look from the `LeftEye` and `RightEye` objects at their centres (Ready
  * Player Me's bones), found in the model or, once a `Humanoid` has taken its bones, in its skeletons. Make it while
- * the head faces the way the model does: each eye's ahead is the model's +Z then. An eye without its object looks ahead.
+ * the head faces the way the model does: each eye's ahead is the model's own +Z then, so a model turned to face the scene
+ * goes in an unturned group first. An eye without its object looks ahead.
  */
 export class ArkitFace implements Face {
-  readonly #meshes: { mesh: Mesh; shapes: [index: number, name: BlendShape][] }[] = []
+  readonly #meshes: { influences: number[]; shapes: [index: number, name: BlendShape][] }[] = []
   readonly #eyes: Partial<Record<Side, Eye>> = {}
   readonly #lookRange: number
 
@@ -49,9 +50,9 @@ export class ArkitFace implements Face {
     const bones: Object3D[] = []
     model.traverse((node) => {
       if (node instanceof SkinnedMesh) bones.push(...node.skeleton.bones)
-      if (!(node instanceof Mesh) || !node.morphTargetDictionary) return
+      if (!(node instanceof Mesh) || !node.morphTargetDictionary || !node.morphTargetInfluences) return
       const shapes = Object.entries(node.morphTargetDictionary).flatMap(([name, index]): [number, BlendShape][] => (isBlendShape(name) ? [[index, name]] : []))
-      if (shapes.length) this.#meshes.push({ mesh: node, shapes })
+      if (shapes.length) this.#meshes.push({ influences: node.morphTargetInfluences, shapes })
     })
     if (!this.#meshes.length) throw new Error("the model has no ARKit face: no morph target named as an ARKit blendshape")
     const facing = model.getWorldQuaternion(new Quaternion())
@@ -79,11 +80,7 @@ export class ArkitFace implements Face {
       look("Down", pitch)
       look("Up", -pitch)
     }
-    for (const { mesh, shapes } of this.#meshes) {
-      const influences = mesh.morphTargetInfluences
-      if (!influences) throw new Error(`the mesh "${mesh.name}" has morph targets but no influences`)
-      for (const [index, name] of shapes) influences[index] = w[name] ?? 0
-    }
+    for (const { influences, shapes } of this.#meshes) for (const [index, name] of shapes) influences[index] = w[name] ?? 0
   }
 
   lookAt(point: Readonly<Vector3>): Eyes {
