@@ -28,7 +28,7 @@ export class Head {
   #sway = 0
 
   /** the head's acting: nods on accents, a phrase's end settling it, down for a statement and up for a question, the phrase's
-   * delivery, drift, loudness and pitch, and a tremble */
+   * delivery, drift, loudness, and a tremble */
   act(dt: number, manner: Manner, line: Line | undefined, delivery: Delivery): HeadTurn {
     const s = this.#springs
     const t = (this.#t += dt)
@@ -37,8 +37,8 @@ export class Head {
       const { direction: d, t: heard } = line
       for (const a of d.accents) nod += 0.09 * manner.nod * a.strength * pulse(heard, a.t, 0.1, 0.4)
       for (const e of d.phraseEnds) nod += (e.question ? -0.07 : 0.06) * pulse(heard, e.t + 0.05, 0.15, 0.7)
-      // louder, the chin lowers; higher, it rises a little
-      nod += 0.03 * d.loudness(heard) - (0.01 * d.pitch(heard)) / 6
+      // louder, the chin lowers
+      nod += 0.03 * d.loudness(heard)
     }
     this.#sway += dt * manner.swaySpeed
     const tremble = s.tremble.step(manner.tremble, dt) * (Math.sin(t * 41) * 0.6 + Math.sin(t * 67 + 1) * 0.4)

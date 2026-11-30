@@ -78,5 +78,4 @@ export const AH_MA: Speech = {
     { arpabet: "AA", stress: 1, time: 0.675, start: 0.55, end: 0.8 },
   ],
   loudness: Array(100).fill(0.1),
-  pitch: Array(100).fill(120),
 }

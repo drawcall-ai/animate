@@ -38,7 +38,7 @@ test("shuts the lips on m whatever the emotion and the line's reactions ask", ()
 
 test("speaks a line made without its recording, evenly", () => {
   const { planner, frame, weight } = faced()
-  planner.speak({ ...AH_MA, loudness: [], pitch: [] })
+  planner.speak({ ...AH_MA, loudness: [] })
   let jaw = 0
   while (planner.speaking) {
     frame(DT)

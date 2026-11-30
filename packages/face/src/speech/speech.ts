@@ -16,14 +16,12 @@ export interface Phone {
   readonly end: number
 }
 
-/** A line as `createSpeech` measures and checks it; its loudness and pitch are empty for a line made without its recording. */
+/** A line as `createSpeech` measures and checks it; its loudness is empty for a line made without its recording. */
 export interface Speech {
   readonly words: readonly Word[]
   readonly phones: readonly Phone[]
   /** RMS loudness at 100 frames a second */
   readonly loudness: readonly number[]
-  /** pitch (Hz) at 100 frames a second, 0 where unvoiced */
-  readonly pitch: readonly number[]
 }
 
 /** `Phone.stress` for each ARPAbet stress digit */
@@ -42,8 +40,6 @@ export const isArpabet = (p: string) => ARPABET.has(p)
 
 /** whether `value` is a finite number */
 export const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
-/** whether `value` is a non-null object */
-export const isObject = (value: unknown): value is object => typeof value === "object" && value !== null
 
 /** the ARPAbet vowels */
 export const VOWEL = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)$/

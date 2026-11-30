@@ -118,13 +118,12 @@ export class FacePlanner {
     return this.#body ? [this.#head.goal(dt, this.#body, acting, lookAt)] : []
   }
 
-  /** the brows: the phrase's level, flicks on accents, raised by a higher pitch */
+  /** the brows: the phrase's level and flicks on accents */
   #brows(dt: number, w: Expression, manner: Manner, line: Line | undefined, delivery: Delivery) {
     let brows = delivery.brows
     if (line) {
       const { direction: d, t } = line
       for (const a of d.accents) brows += 0.45 * manner.browAccent * a.strength * pulse(t, a.t - 0.05, 0.08, 0.3)
-      brows += ((Math.max(0, manner.browAccent) * Math.max(0, d.pitch(t))) / 8) * 0.35
     }
     const b = this.#springs.brows.step(brows, dt),
       up = Math.max(0, b),

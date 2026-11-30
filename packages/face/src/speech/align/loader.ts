@@ -1,4 +1,4 @@
-import { isTranscriptWords, type TranscriptWord } from "../create"
+import type { TranscriptWord } from "../create"
 
 /** A recording and what is said in it, to be timed word by word and phone by phone. */
 export interface SpeechAlignmentRequest {
@@ -42,11 +42,8 @@ export class CachedSpeechAlignmentLoader {
       dependencies: { audio: { value: audio }, text: { value: text } },
     })
     const bytes = await entry.load()
-    if (bytes) {
-      const words: unknown = JSON.parse(new TextDecoder().decode(bytes))
-      if (!isTranscriptWords(words)) throw new Error(`CachedSpeechAlignmentLoader: the cached alignment of ${audio} is no transcript`)
-      return words
-    }
+    // what the aligner saved, which `createSpeech` checks
+    if (bytes) return JSON.parse(new TextDecoder().decode(bytes))
     // the aligner is Node's alone: `#align` is a stub in browsers, which never bundle the speech model
     const { align } = await import("#align")
     const words = await align(audio, text)

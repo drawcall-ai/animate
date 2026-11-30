@@ -1,7 +1,7 @@
-// What a line asks of the face at each moment, from its prosody (loudness, pitch, pauses) and its phrases: the emotion, accents
+// What a line asks of the face at each moment, from its loudness and pauses and its phrases: the emotion, accents
 // on stressed words, glances, phrase ends and reactions. Pure functions of time (s into the recording); the planner adds inertia.
 
-import { finite, isObject, type Speech, type Word } from "./speech/speech"
+import { finite, type Speech, type Word } from "./speech/speech"
 import { MathUtils } from "three"
 import { add, type Expression, weightsOf } from "./blendshapes"
 import { blend, type Emotion, type HeadTurn, isEmotion, isReaction, MANNER, type Manner, REACTION, type Reaction } from "./emotion"
@@ -47,47 +47,24 @@ const smooth = (values: readonly number[], r: number) =>
 const unit = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1
 
 /** what is wrong with `p` as a phrase of a line of `count` words, if anything */
-function misdirection(p: unknown, count: number): string | undefined {
-  if (!isObject(p)) return `a phrase is ${JSON.stringify(p)}, not an object`
-  const get = (key: keyof Phrase): unknown => Reflect.get(p, key)
-  const words = get("words")
-  if (!(Array.isArray(words) && words.length === 2 && words.every(Number.isInteger)))
-    return `a phrase has words ${JSON.stringify(words)}; give its first and last word's indices`
-  const [a, b] = words
+function misdirection(p: Phrase, count: number): string | undefined {
+  const [a, b] = p.words
   const name = `phrase [${a}, ${b}]`
-  for (const w of words) if (w < 0 || w >= count) return `a phrase names word ${w}, the speech has ${count}`
+  for (const w of p.words) if (!Number.isInteger(w) || w < 0 || w >= count) return `a phrase names word ${w}, the speech has ${count}`
   if (a > b) return `${name} runs backwards; give the first word, then the last`
-  const emotion = get("emotion")
-  if (emotion !== undefined && !(typeof emotion === "string" && isEmotion(emotion))) return `${name} has no emotion "${emotion}"`
-  const question = get("question")
-  if (question !== undefined && typeof question !== "boolean") return `${name} has a question of ${question}, not true or false`
-  for (const key of ["smile", "squint", "intensity"] as const) {
-    const v = get(key)
-    if (v !== undefined && !unit(v)) return `${name} has a ${key} of ${v}, not within 0…1`
-  }
-  const brows = get("brows")
-  if (brows !== undefined && !finite(brows)) return `${name} has a brows of ${brows}`
-  const head = get("head")
-  if (head !== undefined && !isObject(head)) return `${name} has a head of ${head}, not { yaw, pitch, roll }`
-  for (const key of ["yaw", "pitch", "roll"]) {
-    const v: unknown = head && Reflect.get(head, key)
+  if (p.emotion !== undefined && !isEmotion(p.emotion)) return `${name} has no emotion "${p.emotion}"`
+  for (const key of ["smile", "squint", "intensity"] as const)
+    if (p[key] !== undefined && !unit(p[key])) return `${name} has a ${key} of ${p[key]}, not within 0…1`
+  if (p.brows !== undefined && !finite(p.brows)) return `${name} has a brows of ${p.brows}`
+  for (const key of ["yaw", "pitch", "roll"] as const) {
+    const v = p.head?.[key]
     if (v !== undefined && !finite(v)) return `${name} has a head ${key} of ${v}`
   }
-  const lists: Partial<Record<"emphasis" | "glance" | "react", unknown[]>> = {}
-  for (const key of ["emphasis", "glance", "react"] as const) {
-    const v = get(key)
-    if (v !== undefined && !Array.isArray(v)) return `${name} has a ${key} of ${JSON.stringify(v)}, not a list`
-    lists[key] = v
+  for (const r of p.react ?? []) {
+    if (!(isReaction(r.reaction) || isEmotion(r.reaction))) return `${name} reacts with "${r.reaction}", no reaction or emotion`
+    if (r.intensity !== undefined && !unit(r.intensity)) return `${name} has a reaction's intensity of ${r.intensity}, not within 0…1`
   }
-  const { emphasis = [], glance = [], react = [] } = lists
-  for (const r of react) {
-    if (!isObject(r)) return `${name} reacts with ${JSON.stringify(r)}, not { word, reaction, intensity }`
-    const reaction: unknown = Reflect.get(r, "reaction"),
-      intensity: unknown = Reflect.get(r, "intensity")
-    if (!(typeof reaction === "string" && (isReaction(reaction) || isEmotion(reaction)))) return `${name} reacts with "${reaction}", no reaction or emotion`
-    if (intensity !== undefined && !unit(intensity)) return `${name} has a reaction's intensity of ${intensity}, not within 0…1`
-  }
-  for (const w of [...emphasis, ...glance, ...react.map((r) => isObject(r) && Reflect.get(r, "word"))])
+  for (const w of [...(p.emphasis ?? []), ...(p.glance ?? []), ...(p.react ?? []).map((r) => r.word)])
     if (!Number.isInteger(w) || w < a || w > b) return `${name} names word ${w} outside it; indices are into speech.words`
 }
 
@@ -113,8 +90,6 @@ export class Direction {
   readonly #phrases: readonly Phrase[]
   /** loudness smoothed, 0…1 of its peak */
   readonly #loud: number[]
-  /** pitch smoothed, in semitones from the voice's median, 0 where unvoiced */
-  readonly #semis: number[]
   /** each change of emotion overshoots and settles */
   readonly #onsets: { t: number; k: number }[]
   readonly #reactions: { t: number; expression: Expression; k: number }[]
@@ -130,19 +105,6 @@ export class Direction {
       peak = loud.reduce((m, x) => Math.max(m, x), -Infinity)
     if (loud.length && !(peak > 0)) throw new Error("speak: the speech has no sound")
     this.#loud = loud.map((x) => x / peak)
-    const voiced = speech.pitch.filter((p) => p > 0).sort((a, b) => a - b)
-    const median = voiced[voiced.length >> 1] ?? 120
-    this.#semis = smooth(
-      speech.pitch.map((p, i) => {
-        // a median window against octave jumps
-        const window = speech.pitch
-          .slice(Math.max(0, i - 4), i + 5)
-          .filter((x) => x > 0)
-          .sort((a, b) => a - b)
-        return p > 0 && window.length ? Math.max(-6, Math.min(8, 12 * Math.log2(window[window.length >> 1] / median))) : 0
-      }),
-      4,
-    )
 
     const emphasized = new Set(phrases.flatMap((p) => p.emphasis ?? []))
     const glanced = new Set(phrases.flatMap((p) => p.glance ?? []))
@@ -180,11 +142,6 @@ export class Direction {
   /** loudness at `t`, 0…1 of the line's peak; even, for a line without its recording */
   loudness(t: number): number {
     return this.#loud.length ? at(this.#loud, t) : EVEN
-  }
-
-  /** pitch at `t`, in semitones from the voice's median, 0 where unvoiced */
-  pitch(t: number): number {
-    return at(this.#semis, t)
   }
 
   /** the manner at `t` over `base` (the face's own): each phrase's emotion eased in and out over its words, the first held before the line, the last after */

@@ -1,6 +1,5 @@
 import { expect, test } from "vitest"
 import { createSpeech } from "../../src"
-import { isTranscriptWords } from "../../src/speech/create"
 
 // a second of a 150 Hz tone at 48 kHz, standing in for a voiced recording
 const rate = 48000
@@ -35,15 +34,12 @@ test("drops what is not spoken, looks words up, guesses unknown ones keeping the
   }
 })
 
-test("measures loudness and pitch at 100 frames a second, whatever the sample rate, and neither without a recording", async () => {
+test("measures loudness at 100 frames a second, whatever the sample rate, and none without a recording", async () => {
   expect((await createSpeech([{ text: "odd", start: 0.1, end: 0.5 }])).loudness).toEqual([])
   const speech = await createSpeech([], audio)
   expect(speech.loudness.length).toBe(100)
   // at 22050 Hz a frame is 220.5 samples
   expect((await createSpeech([], { sampleRate: 22050, getChannelData: () => tone.subarray(0, 22050) })).loudness.length).toBe(100)
-  const voiced = speech.pitch.filter((f) => f > 0)
-  expect(voiced.length).toBeGreaterThan(80)
-  expect(voiced.every((f) => Math.abs(f - 150) < 5)).toBe(true)
 })
 
 test("reads typographic apostrophes and dashes as plain ones and a space inside a word as a break, and refuses digits", async () => {
@@ -60,12 +56,13 @@ test("takes an aligner's phones as given, a stress digit moved into its stress, 
   await expect(createSpeech(phones("XX"))).rejects.toThrow('unknown phone "XX"')
   expect((await createSpeech([...phones("AA"), ...phones("B")])).phones.map((p) => p.stress)).toEqual([0.3, 0])
   // a given stress is on the phone's scale: an ARPAbet digit, 2 for secondary, is refused
-  expect(isTranscriptWords([{ text: "odd", start: 0.1, end: 0.5, phones: [{ arpabet: "AA", start: 0.1, end: 0.5, stress: 2 }] }])).toBe(false)
-  expect(isTranscriptWords([{ text: "odd", start: 0.5, end: 0.1 }])).toBe(false)
+  await expect(createSpeech([{ text: "odd", start: 0.1, end: 0.5, phones: [{ arpabet: "AA", start: 0.1, end: 0.5, stress: 2 }] }])).rejects.toThrow(
+    "stress 2, not within 0…1",
+  )
   // phones out of time order, within a word or across words
   const timed = (time: number, start: number) => ({ text: "odd", start, end: start + 0.4, phones: [{ arpabet: "AA", start, end: start + 0.4, time }] })
   await expect(createSpeech([timed(0.4, 0.1), timed(0.35, 0.2)])).rejects.toThrow("phone 1 (AA) at 0.35 s comes before the one before it")
-  expect(isTranscriptWords([timed(0.6, 0.1)])).toBe(false)
+  await expect(createSpeech([timed(0.6, 0.1)])).rejects.toThrow("at 0.6 s, outside its span")
 })
 
 test("refuses words whose span is not finite and in order, or that come out of order, and keeps dense words in order", async () => {

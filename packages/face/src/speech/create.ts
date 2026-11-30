@@ -1,4 +1,4 @@
-import { finite, isArpabet, isObject, parseArpabet, type Phone, type Speech, VOWEL } from "./speech"
+import { finite, isArpabet, parseArpabet, type Phone, type Speech, VOWEL } from "./speech"
 
 /** Mono samples, such as a Web Audio `AudioBuffer`. */
 export interface Samples {
@@ -28,48 +28,22 @@ export interface TranscriptWord {
   readonly phones?: readonly TranscriptPhone[]
 }
 
-/** Whether `value` (parsed JSON) is a list of `TranscriptWord`. */
-export function isTranscriptWords(value: unknown): value is TranscriptWord[] {
-  return Array.isArray(value) && value.every((w, i) => misword(w, i, value[i - 1]) === undefined)
-}
-
-/** what is wrong with `w`, the transcript's word `i`, if anything: its text, its span (finite and in order, starting no earlier
- * than `before`'s) and its phones' */
-function misword(w: unknown, i: number, before: unknown): string | undefined {
-  if (!isObject(w)) return `word ${i} is ${JSON.stringify(w)}, not { text, start, end }`
-  const text: unknown = Reflect.get(w, "text"),
-    named = `word ${i} ("${text}")`
-  if (typeof text !== "string") return `word ${i} has a text of ${JSON.stringify(text)}`
-  const span = misspan(w)
-  if (span) return `${named} ${span}`
-  const start: unknown = Reflect.get(w, "start"),
-    previous: unknown = isObject(before) && Reflect.get(before, "start")
-  if (finite(start) && finite(previous) && start < previous) return `${named} starts before the one before it`
-  const phones: unknown = Reflect.get(w, "phones")
-  if (phones === undefined) return
-  if (!Array.isArray(phones)) return `${named} has phones ${JSON.stringify(phones)}, not a list`
-  for (const [j, ph] of phones.entries()) {
-    if (!isObject(ph)) return `${named} has phone ${j} ${JSON.stringify(ph)}, not { arpabet, start, end }`
-    const p: unknown = Reflect.get(ph, "arpabet"),
-      time: unknown = Reflect.get(ph, "time"),
-      stress: unknown = Reflect.get(ph, "stress")
-    if (typeof p !== "string") return `${named} has phone ${j} of ${JSON.stringify(p)}`
-    const span = misspan(ph)
-    if (span) return `${named} has phone ${j} (${p}) that ${span}`
-    const start: unknown = Reflect.get(ph, "start"),
-      end: unknown = Reflect.get(ph, "end")
-    if (time !== undefined && !(finite(time) && finite(start) && finite(end) && start <= time && time <= end))
-      return `${named} has phone ${j} (${p}) at ${time} s, outside its span`
-    if (stress !== undefined && !(finite(stress) && stress >= 0 && stress <= 1)) return `${named} has phone ${j} (${p}) of stress ${stress}, not within 0…1`
+/** what is wrong with `w`, the transcript's word `i`, if anything: its span (finite and in order, starting no earlier than
+ * `before`'s) and its phones' */
+function misword(w: TranscriptWord, i: number, before: TranscriptWord | undefined): string | undefined {
+  const named = `word ${i} ("${w.text}")`
+  if (misspan(w)) return `${named} spans ${w.start}…${w.end} s`
+  if (before && w.start < before.start) return `${named} starts before the one before it`
+  for (const [j, ph] of (w.phones ?? []).entries()) {
+    const phone = `${named} has phone ${j} (${ph.arpabet})`
+    if (misspan(ph)) return `${phone} that spans ${ph.start}…${ph.end} s`
+    if (ph.time !== undefined && !(ph.start <= ph.time && ph.time <= ph.end)) return `${phone} at ${ph.time} s, outside its span`
+    if (ph.stress !== undefined && !(ph.stress >= 0 && ph.stress <= 1)) return `${phone} of stress ${ph.stress}, not within 0…1`
   }
 }
 
-/** what is wrong with `value`'s span, if anything: start and end are finite, start ≤ end */
-function misspan(value: object): string | undefined {
-  const start: unknown = Reflect.get(value, "start"),
-    end: unknown = Reflect.get(value, "end")
-  if (!(finite(start) && finite(end) && start <= end)) return `spans ${start}…${end} s`
-}
+/** whether a span is not finite and in order */
+const misspan = ({ start, end }: { start: number; end: number }) => !(finite(start) && finite(end) && start <= end)
 
 /** A word as written without its punctuation, inner apostrophes, hyphens and single spaces kept, typographic ones (’ ʼ ‘ and — –) read as ' and -; '' when nothing of it is spoken. */
 export const spoken = (text: string) =>
@@ -85,12 +59,12 @@ const LENGTH = { stressed: 0.12, vowel: 0.08, consonant: 0.11 }
 /** how much earlier laid-out phones are placed (s): word starts from transcription land a little late, and a mouth ahead of the
  * sound reads as natural where one behind it reads as bad lip sync */
 const SHIFT = -0.03
-/** a loudness or pitch frame (s) */
+/** a loudness frame (s) */
 const FRAME = 0.01
 
 /**
- * A `Speech` from a transcript and, given, its recording, loudness and pitch measured from channel 0; without one (a line timed by
- * hand, or by a speech service's word timings) the speech has neither, and a face says it evenly. Words with nothing spoken (a lone
+ * A `Speech` from a transcript and, given, its recording, its loudness measured from channel 0; without one (a line timed by
+ * hand, or by a speech service's word timings) the speech has none, and a face says it evenly. Words with nothing spoken (a lone
  * dash) are dropped, so `Speech.words`, which phrases index, can be shorter than the transcript. A word's phones are used as given
  * (by `CachedSpeechAlignmentLoader` or another aligner); a word without is looked up in the CMU pronouncing dictionary, loaded only
  * then, and its phones laid out within the word. Throws, naming what is wrong, on a malformed transcript (a span that is not
@@ -108,7 +82,6 @@ export async function createSpeech(transcript: readonly TranscriptWord[], audio?
     words: words.map(({ text, start, end }) => ({ text, start, end })),
     phones: await laidOut(words),
     loudness: samples ? loudness(samples, rate) : [],
-    pitch: samples ? pitch(samples, rate) : [],
   }
 }
 
@@ -164,52 +137,6 @@ function loudness(x: Float32Array, rate: number): number[] {
     let s = 0
     for (let k = a; k < b; k++) s += x[k] * x[k]
     out.push(Math.sqrt(s / (b - a)))
-  }
-  return out
-}
-
-/** pitch (Hz) per frame by autocorrelation over 40 ms at about 8 kHz, 0 where unvoiced or quiet */
-function pitch(samples: Float32Array, sampleRate: number): number[] {
-  // speech pitch stays far below 4 kHz, so averaging down to about 8 kHz keeps it and cuts the search ninefold
-  const step = Math.max(1, Math.floor(sampleRate / 8000)),
-    rate = sampleRate / step
-  const x = new Float32Array(Math.floor(samples.length / step))
-  for (let i = 0; i < x.length; i++) {
-    let s = 0
-    for (let k = 0; k < step; k++) s += samples[i * step + k]
-    x[i] = s / step
-  }
-  const hop = rate * FRAME,
-    size = Math.round(rate * 0.04)
-  const minLag = Math.floor(rate / 400),
-    maxLag = Math.ceil(rate / 70)
-  const out: number[] = []
-  for (let i = 0; i + hop <= x.length; i += hop) {
-    const a = Math.max(0, Math.round(i + hop / 2 - size / 2))
-    if (a + size + maxLag + 1 > x.length) {
-      out.push(0)
-      continue
-    }
-    let e0 = 0
-    for (let k = a; k < a + size; k++) e0 += x[k] * x[k]
-    if (e0 / size < 1e-5) {
-      out.push(0)
-      continue
-    }
-    const r: number[] = []
-    for (let l = minLag; l <= maxLag + 1; l++) {
-      let c = 0,
-        e1 = 0
-      for (let k = a; k < a + size; k++) {
-        c += x[k] * x[k + l]
-        e1 += x[k + l] * x[k + l]
-      }
-      r.push(c / Math.sqrt(e0 * e1 || 1))
-    }
-    const best = Math.max(...r)
-    // multiples of the period correlate about as well as the period itself: the shortest lag close to the best
-    const lag = r.findIndex((v, j) => v >= 0.9 * best && v >= (r[j - 1] ?? 0) && v >= (r[j + 1] ?? 0))
-    out.push(best > 0.6 ? rate / (minLag + lag) : 0)
   }
   return out
 }
