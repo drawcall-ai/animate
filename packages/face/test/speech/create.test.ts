@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
-import { createSpeech } from "../src"
-import { isTranscriptWords } from "../src/create"
+import { createSpeech } from "../../src"
+import { isTranscriptWords } from "../../src/speech/create"
 
 // a second of a 150 Hz tone at 48 kHz, standing in for a voiced recording
 const rate = 48000
@@ -8,7 +8,7 @@ const tone = Float32Array.from({ length: rate }, (_, i) => 0.3 * Math.sin((2 * M
 const audio = { sampleRate: rate, getChannelData: () => tone }
 /** how much earlier laid-out phones are placed than their words (s) */
 const SHIFT = -0.03
-const symbols = async (text: string) => (await createSpeech([{ text, start: 0.1, end: 0.5 }])).phones.map((p) => p.p)
+const symbols = async (text: string) => (await createSpeech([{ text, start: 0.1, end: 0.5 }])).phones.map((p) => p.arpabet)
 
 test("drops what is not spoken, looks words up, guesses unknown ones keeping their closures, and fits the phones in each word", async () => {
   const speech = await createSpeech([
@@ -21,10 +21,10 @@ test("drops what is not spoken, looks words up, guesses unknown ones keeping the
   expect(
     speech.phones
       .slice(0, 7)
-      .map((p) => p.p)
+      .map((p) => p.arpabet)
       .join(" "),
   ).toBe("HH AH L OW B AA B")
-  expect(speech.phones.slice(7).some((p) => p.p === "B")).toBe(true)
+  expect(speech.phones.slice(7).some((p) => p.arpabet === "B")).toBe(true)
   for (const [i, w] of speech.words.entries()) {
     const own = speech.phones.filter((p) => p.time > w.start - 0.05 && p.time < w.end)
     expect(own.length, w.text).toBeGreaterThan(0)
@@ -55,13 +55,17 @@ test("reads typographic apostrophes and dashes as plain ones and a space inside 
 })
 
 test("takes an aligner's phones as given, a stress digit moved into its stress, and refuses symbols outside ARPAbet", async () => {
-  const phones = (p: string) => [{ text: "odd", start: 0.1, end: 0.5, phones: [{ p, start: 0.1, end: 0.5 }] }]
-  expect((await createSpeech(phones("AA1"))).phones).toEqual([{ p: "AA", stress: 1, time: 0.3, start: 0.1, end: 0.5 }])
+  const phones = (arpabet: string) => [{ text: "odd", start: 0.1, end: 0.5, phones: [{ arpabet, start: 0.1, end: 0.5 }] }]
+  expect((await createSpeech(phones("AA1"))).phones).toEqual([{ arpabet: "AA", stress: 1, time: 0.3, start: 0.1, end: 0.5 }])
   await expect(createSpeech(phones("XX"))).rejects.toThrow('unknown phone "XX"')
   expect((await createSpeech([...phones("AA"), ...phones("B")])).phones.map((p) => p.stress)).toEqual([0.3, 0])
   // a given stress is on the phone's scale: an ARPAbet digit, 2 for secondary, is refused
-  expect(isTranscriptWords([{ text: "odd", start: 0.1, end: 0.5, phones: [{ p: "AA", start: 0.1, end: 0.5, stress: 2 }] }])).toBe(false)
+  expect(isTranscriptWords([{ text: "odd", start: 0.1, end: 0.5, phones: [{ arpabet: "AA", start: 0.1, end: 0.5, stress: 2 }] }])).toBe(false)
   expect(isTranscriptWords([{ text: "odd", start: 0.5, end: 0.1 }])).toBe(false)
+  // phones out of time order, within a word or across words
+  const timed = (time: number, start: number) => ({ text: "odd", start, end: start + 0.4, phones: [{ arpabet: "AA", start, end: start + 0.4, time }] })
+  await expect(createSpeech([timed(0.4, 0.1), timed(0.35, 0.2)])).rejects.toThrow("phone 1 (AA) at 0.35 s comes before the one before it")
+  expect(isTranscriptWords([timed(0.6, 0.1)])).toBe(false)
 })
 
 test("refuses words whose span is not finite and in order, or that come out of order, and keeps dense words in order", async () => {

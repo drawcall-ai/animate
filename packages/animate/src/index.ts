@@ -25,33 +25,32 @@ export { type Contact, describeGrip, FINGERS, type Finger, type Grip, grip, type
 export { type BodyPart, type Foot, type LocomotionOptions, LocomotionPlanner, type Motion } from "@drawcall/locomotion"
 export { mix } from "./mix"
 export {
-  BLEND_SHAPES,
+  ArkitFace,
+  type ArkitFaceOptions,
   type BlendShape,
+  CachedSpeechAlignmentLoader,
+  createSpeech,
   type Demeanor,
   type Emotion,
   EMOTIONS,
   type Expression,
   type Eyes,
-  Face,
+  type Face,
   FacePlanner,
   type HeadTurn,
   isEmotion,
   isPhrases,
   type Look,
+  type Phone,
   type Phrase,
   type Reaction,
   REACTIONS,
-  type SpeakOptions,
-} from "@drawcall/face"
-export {
-  CachedSpeechAlignmentLoader,
-  createSpeech,
-  type Phone,
   type Samples,
+  type SpeakOptions,
   type Speech,
   type SpeechAlignmentCacheOptions,
   type SpeechAlignmentRequest,
   type TranscriptPhone,
   type TranscriptWord,
   type Word,
-} from "@drawcall/speech"
+} from "@drawcall/face"

@@ -20,7 +20,7 @@ function frame(dt: number) {
 ```
 
 ```ts
-const acting = new FacePlanner(new Face(character), body)
+const acting = new FacePlanner(new ArkitFace(character), body)
 const speech = await createSpeech(transcript, audioBuffer) // ahead of time
 
 function frame(dt: number) {
@@ -28,8 +28,7 @@ function frame(dt: number) {
   solve(body, goals, dt)
 }
 
-// as the sound starts: what is heard of it, as the frame shows, keeps the mouth on it
-acting.speak(speech, { heard: () => context.currentTime - startedAt - (context.outputLatency || 0) - context.baseLatency + 2 * dt })
+acting.speak(speech) // as its sound starts
 ```
 
 The package ships its skill in `skills/animate`: how the frame loop, goals, planners, grips and faces fit together, for people and agents.

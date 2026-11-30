@@ -5,7 +5,7 @@ description: Animate three.js humanoids procedurally with `@drawcall/animate` â€
 
 # Procedural humanoids with @drawcall/animate
 
-Six concepts carry everything. A **body** is what is posed: a `Humanoid`, or a `Body` of your own. **Goals** are what a frame asks of it: `hard`, `soft`, `clear`, `posture` and `stay`. **Planners** turn intent and time into this frame's goals: the `LocomotionPlanner`, the `FacePlanner`, and the planners you write for a stroke, a carry or an aim. **Solve** makes one pose per frame from all the goals. **Hands** read a rig's fingers, and **grips** find how a hand holds a mesh. A **face** reads a model's ARKit blendshapes and eye bones, which the face planner acts.
+Six concepts carry everything. A **body** is what is posed: a `Humanoid`, or a `Body` of your own. **Goals** are what a frame asks of it: `hard`, `soft`, `clear`, `posture` and `stay`. **Planners** turn intent and time into this frame's goals: the `LocomotionPlanner`, the `FacePlanner`, and the planners you write for a stroke, a carry or an aim. **Solve** makes one pose per frame from all the goals. **Hands** read a rig's fingers, and **grips** find how a hand holds a mesh. A **face** is what the face planner acts: a model's ARKit blendshapes.
 
 ## The frame loop
 
@@ -142,15 +142,14 @@ if (u === 1 && body.positionOf(body.hands.left.bone).distanceTo(body.positionOf(
 
 ## A face
 
-A `Face` is a model's face as the ARKit standard has it: the 52 blendshapes as morph targets on whatever meshes carry them (face, teeth, tongue each with their own), and the eyes turned by `LeftEye` and `RightEye` bones resting in the face's frame, the lids following by the `eyeLook` shapes, or, without bones, by those shapes alone. Any face following that standard works, a face rigged by `@drawcall/rig` or a Ready Player Me avatar among them; it drives only the shapes a model has, and an eye with neither looks ahead. Make one `Face` per model and keep it: a `Face` made after its eyes have turned takes that turn as their rest.
+`ArkitFace` reads a face from a model that follows the ARKit standard as Ready Player Me avatars and faces rigged by `@drawcall/rig` do: Apple's blendshape names, `eyeLook` shapes that turn the eyeballs along with the lids, and `LeftEye` and `RightEye` bones at the eyes' centres. ARKit leaves open how far an `eyeLook` weight turns an eye; when a model's eyes land beside what they should look at, give its `lookRange`. Make it while the head faces the way the model does, since that is where its eyes look ahead. A face that follows another convention (other names, eyes turned by bones) needs no change here: implement `Face` for it, mapping the ARKit weights and eye turns onto the model.
 
-The `FacePlanner` acts it. Every frame tell it the emotion to show, how strongly, and what to look at, and it sets the blendshapes and eyes itself: blinks, saccades, a little sway, and a change of emotion blended on springs, never jumping. So pass the emotion every frame as data and change it whenever the story does; do not fade it yourself. Given the humanoid, it also returns a goal for the neck and head, which turn part of the way to what the eyes look at and act on top (nods, tilts, the emotion's carriage): take the `"head"` from the locomotion planner and leave both lists to one solve. The face planner owns the face from its first update: drive the blendshapes yourself with `face.set` only where no planner runs.
+The `FacePlanner` acts it. Every frame tell it the emotion to show, how strongly, and what to look at, and it sets the blendshapes and eyes itself: blinks, saccades, a little sway, and a change of emotion blended on springs, never jumping. So pass the emotion every frame as data and change it whenever the story does; do not fade it yourself. Given the humanoid, it also returns a goal for the neck and head, which turn part of the way to what the eyes look at and act on top (nods, tilts, the emotion's carriage): take the `"head"` from the locomotion planner and leave both lists to one solve. The face planner owns the face's blendshapes from its first update.
 
 ```ts
 const body = new Humanoid({ rig: character })
-const face = new Face(character)
 const locomotion = new LocomotionPlanner(body)
-const acting = new FacePlanner(face, body)
+const acting = new FacePlanner(new ArkitFace(character), body)
 
 function frame(dt: number) {
   const goals = [
@@ -163,7 +162,7 @@ function frame(dt: number) {
 
 ### Saying a line
 
-A line is a recording and what is said in it, timed word by word and phone by phone. `createSpeech` measures it from a transcript and the decoded sound (a Web Audio `AudioBuffer`), which can be left out for a line said without one; words that come without phones are looked up in the CMU pronouncing dictionary, numbers spelled out. Exact phone timing makes the lip sync: in a Vite app, time each line with `CachedSpeechAlignmentLoader`, whose forced alignment runs in Node through the `@drawcall/cache` Vite plugin (`cache()` from `@drawcall/cache/vite`, with the optional peers `@huggingface/transformers`, `@audio/decode` and `@audio/resample-sinc` installed for it) while browsers only read the cached result. Write each load literally, with the recording's public path and its text word for word, so the plugin finds it. Word timings from a speech service (ElevenLabs alignment, Amazon Polly speech marks, Azure word boundaries) fit `TranscriptWord` directly.
+A line is a recording and what is said in it, timed word by word and phone by phone. `createSpeech` measures it from a transcript and the decoded sound (a Web Audio `AudioBuffer`), which can be left out for a line said without one; words that come without phones are looked up in the CMU pronouncing dictionary, numbers spelled out. Exact phone timing makes the lip sync: in a Vite app, time each line with `CachedSpeechAlignmentLoader`, whose forced alignment runs in Node through the `@drawcall/cache` Vite plugin, with the optional peers its doc comment names installed, while browsers only read the cached result; the installed cache skill at `node_modules/@drawcall/cache/skills/cache/SKILL.md` covers the plugin. Write each load literally, with the recording's public path and its text word for word, so the plugin finds it. Word timings from a speech service (ElevenLabs alignment, Amazon Polly speech marks, Azure word boundaries) fit `TranscriptWord` directly.
 
 ```ts
 const transcript = await new CachedSpeechAlignmentLoader().loadAsync({ audio: "/speech/hello.mp3", text: "Hello there, it's good to see you." })

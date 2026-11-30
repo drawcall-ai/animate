@@ -7,13 +7,13 @@ export interface Samples {
 }
 
 /**
- * A phone an aligner timed (s from the start of the recording). `p` is ARPAbet as Montreal Forced Aligner's ARPA models write it
+ * A phone an aligner timed (s from the start of the recording). `arpabet` is its symbol as Montreal Forced Aligner's ARPA models write it
  * (`AA1`, `B`): convert other aligners' output to this, and drop silence labels (`sil`, `sp`, `spn`). A trailing stress digit sets
  * the stress; `stress` (on `Phone.stress`'s scale, not an ARPAbet digit) applies to a symbol without one; with neither, a vowel is
  * unstressed (0.3). `time`, when the mouth hits the phone, is the middle of its span unless given.
  */
 export interface TranscriptPhone {
-  readonly p: string
+  readonly arpabet: string
   readonly start: number
   readonly end: number
   readonly time?: number
@@ -52,14 +52,17 @@ function misword(w: unknown, i: number, before: unknown): string | undefined {
   if (phones === undefined) return
   if (!Array.isArray(phones)) return `${named} has phones ${JSON.stringify(phones)}, not a list`
   for (const [j, ph] of phones.entries()) {
-    if (!isObject(ph)) return `${named} has phone ${j} ${JSON.stringify(ph)}, not { p, start, end }`
-    const p: unknown = Reflect.get(ph, "p"),
+    if (!isObject(ph)) return `${named} has phone ${j} ${JSON.stringify(ph)}, not { arpabet, start, end }`
+    const p: unknown = Reflect.get(ph, "arpabet"),
       time: unknown = Reflect.get(ph, "time"),
       stress: unknown = Reflect.get(ph, "stress")
     if (typeof p !== "string") return `${named} has phone ${j} of ${JSON.stringify(p)}`
     const span = misspan(ph)
     if (span) return `${named} has phone ${j} (${p}) that ${span}`
-    if (time !== undefined && !finite(time)) return `${named} has phone ${j} (${p}) at ${time} s`
+    const start: unknown = Reflect.get(ph, "start"),
+      end: unknown = Reflect.get(ph, "end")
+    if (time !== undefined && !(finite(time) && finite(start) && finite(end) && start <= time && time <= end))
+      return `${named} has phone ${j} (${p}) at ${time} s, outside its span`
     if (stress !== undefined && !(finite(stress) && stress >= 0 && stress <= 1)) return `${named} has phone ${j} (${p}) of stress ${stress}, not within 0…1`
   }
 }
@@ -95,7 +98,7 @@ const FRAME = 0.01
  * (by `CachedSpeechAlignmentLoader` or another aligner); a word without is looked up in the CMU pronouncing dictionary, loaded only
  * then, and its phones laid out within the word. Throws on an unknown phone, a word with no pronunciation (digits: spell numbers
  * out), and a transcript `isTranscriptWords` refuses: a word whose span is not finite and in order (start ≤ end), one that starts
- * before the one before it, or a malformed phone.
+ * before the one before it, a malformed phone, and phones out of time order.
  */
 export async function createSpeech(transcript: readonly TranscriptWord[], audio?: Samples): Promise<Speech> {
   for (const [i, w] of transcript.entries()) {
@@ -127,14 +130,14 @@ async function laidOut(words: readonly TranscriptWord[]): Promise<Phone[]> {
     const phones = dictionary.pronounce(w.text)
     const start = w.start + SHIFT,
       end = Math.min(w.end, words[i + 1]?.start ?? w.end) + SHIFT
-    const want = phones.map((ph) => (ph.stress === 1 ? LENGTH.stressed : VOWEL.test(ph.p) ? LENGTH.vowel : LENGTH.consonant))
+    const want = phones.map((ph) => (ph.stress === 1 ? LENGTH.stressed : VOWEL.test(ph.arpabet) ? LENGTH.vowel : LENGTH.consonant))
     const total = want.reduce((a, b) => a + b, 0),
       spare = end - start - total
-    const vowels = want.reduce((sum, d, j) => sum + (VOWEL.test(phones[j].p) ? d : 0), 0)
+    const vowels = want.reduce((sum, d, j) => sum + (VOWEL.test(phones[j].arpabet) ? d : 0), 0)
     const length = (j: number) => {
       if (spare < 0) return (want[j] * (end - start)) / total
       if (vowels === 0) return want[j] + (spare * want[j]) / total
-      return want[j] + (VOWEL.test(phones[j].p) ? (spare * want[j]) / vowels : 0)
+      return want[j] + (VOWEL.test(phones[j].arpabet) ? (spare * want[j]) / vowels : 0)
     }
     let t = start
     for (const [j, ph] of phones.entries()) {
@@ -143,14 +146,16 @@ async function laidOut(words: readonly TranscriptWord[]): Promise<Phone[]> {
       out.push({ ...ph, start: t - d, time: t - d / 2, end: t })
     }
   }
+  for (const [i, ph] of out.entries())
+    if (i > 0 && ph.time < out[i - 1].time) throw new Error(`createSpeech: phone ${i} (${ph.arpabet}) at ${ph.time} s comes before the one before it`)
   return out
 }
 
 /** an aligner's phone as a `Phone`, its stress digit, if any, moved into `stress` */
-function aligned({ p: symbol, start, end, time = (start + end) / 2, stress: given }: TranscriptPhone): Phone {
-  const { p, stress = given ?? (VOWEL.test(p) ? 0.3 : 0) } = parseArpabet(symbol)
-  if (!isArpabet(p)) throw new Error(`createSpeech: unknown phone "${symbol}"; ARPAbet expected, such as AA1 or B`)
-  return { p, stress, time, start, end }
+function aligned({ arpabet: symbol, start, end, time = (start + end) / 2, stress: given }: TranscriptPhone): Phone {
+  const { arpabet, stress = given ?? (VOWEL.test(arpabet) ? 0.3 : 0) } = parseArpabet(symbol)
+  if (!isArpabet(arpabet)) throw new Error(`createSpeech: unknown phone "${symbol}"; ARPAbet expected, such as AA1 or B`)
+  return { arpabet, stress, time, start, end }
 }
 
 /** RMS loudness per frame; a frame's samples are rounded from its exact span, so the track stays at 100 a second */

@@ -1,4 +1,4 @@
-import type { Speech } from "@drawcall/speech"
+import type { Speech } from "./speech/speech"
 import { Articulation } from "./articulation"
 import { Direction, type Phrase } from "./direction"
 

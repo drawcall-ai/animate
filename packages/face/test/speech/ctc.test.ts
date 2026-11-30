@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { spanned, viterbi } from "../src/align/ctc"
+import { spanned, viterbi } from "../../src/speech/align/ctc"
 
 /** log probabilities of frames each of which hears one token (`.`: the blank, 0) clearly, of tokens `.ab` */
 function heard(frames: string): Float32Array {
@@ -30,9 +30,9 @@ test("times the same token twice across a word boundary only with a blank betwee
 
 test("spans each phone halfway to its neighbours, at most 0.15 s from its spike", () => {
   const [a, b, c] = spanned([
-    { p: "AA", stress: 1, time: 0.2 },
-    { p: "T", stress: 0, time: 0.26 },
-    { p: "AA", stress: 1, time: 0.9 },
+    { arpabet: "AA", stress: 1, time: 0.2 },
+    { arpabet: "T", stress: 0, time: 0.26 },
+    { arpabet: "AA", stress: 1, time: 0.9 },
   ])
   // the first and last to a fixed 0.08 s before and 0.1 s after where nothing neighbours them
   for (const [got, want] of [

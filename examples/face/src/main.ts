@@ -1,8 +1,8 @@
 import {
+  ArkitFace,
   CachedSpeechAlignmentLoader,
   createSpeech,
   EMOTIONS,
-  Face,
   FacePlanner,
   Humanoid,
   isEmotion,
@@ -112,10 +112,9 @@ rig.object.traverse((o) => {
   if (o instanceof SkinnedMesh) o.frustumCulled = false
 })
 const body = new Humanoid({ rig: rig.object })
-const face = new Face(rig.object)
 scene.add(body.root, rig.object)
 const locomotion = new LocomotionPlanner(body)
-const acting = new FacePlanner(face, body)
+const acting = new FacePlanner(new ArkitFace(rig.object), body)
 const lines = new Map(
   await Promise.all(
     Object.keys(ALIGNED)

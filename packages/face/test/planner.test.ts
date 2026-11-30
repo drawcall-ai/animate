@@ -91,7 +91,7 @@ test("looks at a point: the eyes on it, the head turned toward it by less, and n
     at = new Vector3(0.8, 1.4, 1.2)
   for (let i = 0; i < 120; i++) frame(DT, { lookAt: at })
   const forward = new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new Quaternion()))
-  for (const name of ["LeftEye", "RightEye"] as const) {
+  for (const name of ["left", "right"] as const) {
     const { from, way } = looking(name),
       to = at.clone().sub(from)
     expect(way.angleTo(to), name).toBeLessThan(0.15)
@@ -114,7 +114,6 @@ test("refuses a line it cannot say, naming what is wrong", () => {
   expect(phrases({ words: [1, 0] })).toThrow("phrase [1, 0] runs backwards")
   expect(phrases({ words: [0, 0], emphasis: [1] })).toThrow("phrase [0, 0] names word 1 outside it")
   expect(phrases({ words: [0, 1], smile: 2 })).toThrow("phrase [0, 1] has a smile of 2")
-  expect(() => planner.speak({ ...AH_MA, phones: [{ p: "XX", stress: 0, time: 0.2, start: 0.1, end: 0.3 }] })).toThrow('unknown phone "XX"')
   expect(() => planner.speak({ ...AH_MA, energy: Array(100).fill(0) })).toThrow("the speech has no sound")
   expect(planner.speaking).toBe(false)
   // phrases written `as const`, or loaded as JSON and checked

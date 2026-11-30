@@ -1,6 +1,6 @@
 # animate
 
-Procedural human animation for three.js: a body posed every frame from goals, not played from clips, and a face acted from emotions and recorded lines. The published package is [`@drawcall/animate`](packages/animate), with its skill in `packages/animate/skills/animate`; it bundles the workspace's private packages (`packages/ik`, `humanoid`, `hand`, `locomotion`, `face`, `speech`). The examples are characters built on it with `@drawcall/rig` and `@drawcall/physics`; what they share (the stage, the rigged tennis player and soldier, the racket and the rifle with how the hands hold them) is in `examples/stage`.
+Procedural human animation for three.js: a body posed every frame from goals, not played from clips, and a face acted from emotions and recorded lines. The published package is [`@drawcall/animate`](packages/animate), with its skill in `packages/animate/skills/animate`; it bundles the workspace's private packages (`packages/ik`, `humanoid`, `hand`, `locomotion`, `face`). The examples are characters built on it with `@drawcall/rig` and `@drawcall/physics`; what they share (the stage, the rigged tennis player and soldier, the racket and the rifle with how the hands hold them) is in `examples/stage`.
 
 ```
 pnpm install

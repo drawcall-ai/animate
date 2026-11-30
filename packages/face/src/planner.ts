@@ -6,7 +6,7 @@
 
 import type { Humanoid } from "@drawcall/humanoid"
 import type { Goal } from "@drawcall/ik"
-import type { Speech } from "@drawcall/speech"
+import type { Speech } from "./speech/speech"
 import { MathUtils, type Vector3 } from "three"
 import { add, type BlendShape, type Expression, weightsOf } from "./blendshapes"
 import { type Delivery, type Phrase, pulse } from "./direction"

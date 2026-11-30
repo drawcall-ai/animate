@@ -10,7 +10,7 @@ const LETTER: Record<string, string> = Object.fromEntries(
 
 /** ARPAbet phones with stress, from the dictionary or, for an unknown word, its letters; parts split by hyphens or spaces in turn.
  * Throws on a part with no pronunciation (one with digits the dictionary lacks). */
-export function pronounce(word: string): { p: string; stress: number }[] {
+export function pronounce(word: string): { arpabet: string; stress: number }[] {
   return word
     .toLowerCase()
     .split(/[-\s]+/)
@@ -22,14 +22,14 @@ export function pronounce(word: string): { p: string; stress: number }[] {
     })
 }
 
-function lookup(part: string): { p: string; stress: number }[] {
+function lookup(part: string): { arpabet: string; stress: number }[] {
   const entry = dictionary[part] ?? dictionary[part.replace(/'/g, "")]
   if (entry)
     return entry.split(" ").map((token) => {
-      const { p, stress = 0 } = parseArpabet(token)
-      return { p, stress }
+      const { arpabet, stress = 0 } = parseArpabet(token)
+      return { arpabet, stress }
     })
   // letters guess nothing about how digits are read
   if (/\p{N}/u.test(part)) return []
-  return [...part].flatMap((c) => (LETTER[c] ? [{ p: LETTER[c], stress: VOWEL.test(LETTER[c]) ? 0.6 : 0 }] : []))
+  return [...part].flatMap((c) => (LETTER[c] ? [{ arpabet: LETTER[c], stress: VOWEL.test(LETTER[c]) ? 0.6 : 0 }] : []))
 }

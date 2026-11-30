@@ -1,7 +1,7 @@
 // What a line asks of the face at each moment, from its prosody (loudness, pitch, pauses) and its phrases: the emotion, accents
 // on stressed words, glances, phrase ends and reactions. Pure functions of time (s into the recording); the planner adds inertia.
 
-import type { Speech, Word } from "@drawcall/speech"
+import type { Speech, Word } from "./speech/speech"
 import { MathUtils } from "three"
 import { add, type Expression, weightsOf } from "./blendshapes"
 import { blend, type Emotion, type HeadTurn, isEmotion, isReaction, MANNER, type Manner, REACTION, type Reaction } from "./emotion"
@@ -123,13 +123,10 @@ export class Direction {
   readonly #onsets: { t: number; k: number }[]
   readonly #reactions: { t: number; expression: Expression; k: number }[]
 
-  /** Throws on words not timed in order within themselves, phrases that name words the speech has not, run backwards or name words
+  /** Throws on phrases that name words the speech has not, run backwards or name words
    * outside them, an unknown emotion or reaction, a value out of its range, and a silent recording (but none at all). */
   constructor(speech: Speech, phrases: readonly Phrase[]) {
     const { words } = speech
-    for (const [i, w] of words.entries())
-      if (!(Number.isFinite(w.start) && Number.isFinite(w.end) && w.start <= w.end))
-        throw new Error(`speak: word ${i} ("${w.text}") spans ${w.start}…${w.end} s`)
     for (const p of phrases) check(p, words)
     this.#speech = speech
     this.#phrases = phrases

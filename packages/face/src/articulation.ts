@@ -2,7 +2,7 @@
 // opening; the lips only spread, round or protrude on top of it. `mouthLowerDown` takes no part: on a face whose jaw carries
 // the lower lip it peels the lip off the teeth.
 
-import { isArpabet, type Phone, VOWEL } from "@drawcall/speech"
+import { type Phone, VOWEL } from "./speech/speech"
 import { add, type BlendShape, type Expression, weightsOf } from "./blendshapes"
 
 /** a target of the mouth: its shape, and how shut the lips are (0…1), which the face holds against whatever else would part them */
@@ -98,7 +98,7 @@ const LONG = 0.2,
   HOLD_OUT = 0.03
 
 /** when a phone's gesture would peak by itself (s): the lips shut as its span begins, other gestures about its acoustic centre */
-const anticipated = (ph: Phone) => (TARGETS[ph.p][0] === CLOSED ? ph.start : ph.time + (OFFSET[ph.p] ?? (VOWEL.test(ph.p) ? 0.01 : -0.02)))
+const anticipated = (ph: Phone) => (TARGETS[ph.arpabet][0] === CLOSED ? ph.start : ph.time + (OFFSET[ph.arpabet] ?? (VOWEL.test(ph.arpabet) ? 0.01 : -0.02)))
 
 const scaled = ({ shape, shut }: Target, k: number): Target => target(Object.fromEntries(weightsOf(shape).map(([n, v]) => [n, v * k])), shut)
 
@@ -106,7 +106,7 @@ const scaled = ({ shape, shut }: Target, k: number): Target => target(Object.fro
 function vowelAfter(phones: readonly Phone[], i: number): Phone | undefined {
   for (let j = i + 1; j < phones.length; j++) {
     if (phones[j].start - phones[j - 1].end > PAUSE) return
-    if (VOWEL.test(phones[j].p)) return phones[j]
+    if (VOWEL.test(phones[j].arpabet)) return phones[j]
   }
 }
 
@@ -130,21 +130,11 @@ export class Articulation {
   /** the mouth's targets over time, in order */
   readonly #keys: { t: number; target: Target }[] = []
 
-  /** Throws on a phone that is no ARPAbet, one with a stress outside 0…1, a span not finite or a `time` outside it, and phones out of time order. */
   constructor(phones: readonly Phone[]) {
-    for (const [i, ph] of phones.entries()) {
-      if (!isArpabet(ph.p)) throw new Error(`speak: unknown phone "${ph.p}"; ARPAbet expected, such as AA or B`)
-      if (!(ph.stress >= 0 && ph.stress <= 1)) throw new Error(`speak: phone ${i} (${ph.p}) has a stress of ${ph.stress}, not within 0…1`)
-      if (!Number.isFinite(ph.start) || !Number.isFinite(ph.end)) throw new Error(`speak: phone ${i} (${ph.p}) spans ${ph.start}…${ph.end} s`)
-      if (!(ph.start <= ph.time && ph.time <= ph.end))
-        throw new Error(`speak: phone ${i} (${ph.p}) at ${ph.time} s is outside its span ${ph.start}…${ph.end} s`)
-      if (i > 0 && ph.time < phones[i - 1].time)
-        throw new Error(`speak: phone ${i} (${ph.p}) at ${ph.time} s comes before the one before it, at ${phones[i - 1].time} s`)
-    }
     const keys = this.#keys
     // each phone's room: its span, but for what its neighbours' centres take of it where spans overlap
     const room = phones.map((ph, i) => ({ from: Math.max(ph.start, phones[i - 1]?.time ?? -Infinity), to: Math.min(ph.end, phones[i + 1]?.time ?? Infinity) }))
-    const long = phones.map((ph, i) => VOWEL.test(ph.p) && room[i].to - room[i].from > LONG)
+    const long = phones.map((ph, i) => VOWEL.test(ph.arpabet) && room[i].to - room[i].from > LONG)
     // each phone's first key within its span and after the one before's: its anticipation kept where there is room for it
     const first: number[] = []
     for (const [i, ph] of phones.entries()) {
@@ -155,14 +145,14 @@ export class Articulation {
     // the mouth rests before the first phone and in pauses
     if (phones.length) keys.push({ t: phones[0].start - 0.1, target: rest })
     for (const [i, ph] of phones.entries()) {
-      const targets = TARGETS[ph.p],
-        k = VOWEL.test(ph.p) ? 0.55 + 0.45 * ph.stress : 1,
+      const targets = TARGETS[ph.arpabet],
+        k = VOWEL.test(ph.arpabet) ? 0.55 + 0.45 * ph.stress : 1,
         t0 = first[i],
         next = phones[i + 1]
-      const vowel = ROUNDS_AHEAD.has(ph.p) ? vowelAfter(phones, i) : undefined
+      const vowel = ROUNDS_AHEAD.has(ph.arpabet) ? vowelAfter(phones, i) : undefined
       const closed = targets[0] === CLOSED,
         own = scaled(targets[0], k),
-        start = closed ? CLOSED : vowel ? roundedFor(own, TARGETS[vowel.p][0]) : own
+        start = closed ? CLOSED : vowel ? roundedFor(own, TARGETS[vowel.arpabet][0]) : own
       keys.push({ t: t0, target: start })
       // a later key, held or gliding to: before the next phone's first, else none
       const later = (t: number, to: Target) => {

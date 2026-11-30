@@ -1,4 +1,4 @@
-import type { Phone } from "@drawcall/speech"
+import type { Phone } from "../src/speech/speech"
 import { describe, expect, test } from "vitest"
 import { Articulation } from "../src/articulation"
 import type { Expression } from "../src/blendshapes"
@@ -10,8 +10,8 @@ function at(articulation: Articulation, t: number) {
   return { shape, shut }
 }
 
-const phones = (...list: [p: string, stress: number, time: number, start: number, end: number][]): Phone[] =>
-  list.map(([p, stress, time, start, end]) => ({ p, stress, time, start, end }))
+const phones = (...list: [arpabet: string, stress: number, time: number, start: number, end: number][]): Phone[] =>
+  list.map(([arpabet, stress, time, start, end]) => ({ arpabet, stress, time, start, end }))
 
 describe("a line's mouth", () => {
   test("holds the lips shut through a long m, and opens a long vowel from the consonant before it without a dip", () => {
@@ -35,7 +35,7 @@ describe("a line's mouth", () => {
         const { shape, shut } = at(articulation, t)
         expect(
           Object.values(shape).reduce((sum, v) => sum + v, shut),
-          `${ph.p} at ${t.toFixed(2)}`,
+          `${ph.arpabet} at ${t.toFixed(2)}`,
         ).toBeGreaterThan(0.01)
         expect(shape.mouthLowerDownLeft ?? 0).toBe(0)
       }
