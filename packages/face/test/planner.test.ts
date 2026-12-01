@@ -81,8 +81,7 @@ test("blends from one emotion into another without a jump, as strongly as its in
   settle("surprised", 0.5)
   expect(weight("browInnerUp") / full).toBeGreaterThan(0.4)
   expect(weight("browInnerUp") / full).toBeLessThan(0.65)
-  // @ts-expect-error: one of EMOTIONS
-  expect(() => frame(DT, { emotion: "smug" })).toThrow('no emotion "smug"')
+  expect(() => frame(DT, JSON.parse('{ "emotion": "smug" }'))).toThrow('no emotion "smug"')
   expect(() => frame(DT, { intensity: 2 })).toThrow("an intensity of 2")
 })
 
@@ -118,5 +117,6 @@ test("refuses a line it cannot say, naming what is wrong", () => {
   expect(planner.speaking).toBe(false)
   // phrases parsed from JSON are checked as they are
   expect(() => planner.speak(AH_MA, { phrases: JSON.parse('[{ "words": [0, 1], "emotion": "glee" }]') })).toThrow('phrase [0, 1] has no emotion "glee"')
+  expect(() => planner.speak(AH_MA, { phrases: JSON.parse('[{ "emotion": "happy" }]') })).toThrow("a phrase's words must be [first, last]")
   planner.speak(AH_MA, { phrases: [{ words: [0, 1], emphasis: [1], react: [{ word: 0, reaction: "smirk" }] }] as const })
 })

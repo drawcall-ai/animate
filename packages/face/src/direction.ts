@@ -48,6 +48,7 @@ const unit = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <
 
 /** what is wrong with `p` as a phrase of a line of `count` words, if anything */
 function misdirection(p: Phrase, count: number): string | undefined {
+  if (!Array.isArray(p.words) || p.words.length !== 2) return "a phrase's words must be [first, last]"
   const [a, b] = p.words
   const name = `phrase [${a}, ${b}]`
   for (const w of p.words) if (!Number.isInteger(w) || w < 0 || w >= count) return `a phrase names word ${w}, the speech has ${count}`
