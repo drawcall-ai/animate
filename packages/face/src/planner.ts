@@ -121,7 +121,7 @@ export class FacePlanner {
     let brows = delivery.brows
     if (line) {
       const { direction: d, t } = line
-      for (const a of d.accents) brows += 0.45 * manner.browAccent * a.strength * pulse(t, a.t - 0.05, 0.08, 0.3)
+      for (const a of d.accents) brows += 0.15 * manner.browAccent * a.strength * pulse(t, a.t - 0.05, 0.08, 0.3)
     }
     const b = this.#springs.brows.step(brows, dt),
       up = Math.max(0, b),

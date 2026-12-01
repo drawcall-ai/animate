@@ -77,7 +77,7 @@ test("blends from one emotion into another without a jump, as strongly as its in
   expect(weight("browInnerUp")).toBeLessThan(0.05)
   expect(settle("surprised")).toBeLessThan(0.1)
   const full = weight("browInnerUp")
-  expect(full).toBeGreaterThan(0.7)
+  expect(full).toBeGreaterThan(0.3)
   settle("surprised", 0.5)
   expect(weight("browInnerUp") / full).toBeGreaterThan(0.4)
   expect(weight("browInnerUp") / full).toBeLessThan(0.65)

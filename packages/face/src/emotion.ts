@@ -78,7 +78,7 @@ export const MANNER: Record<Emotion, Manner> = {
       browInnerUp: 0.15,
       mouthShrugUpper: 0.1,
     },
-    accent: { ...LR("cheekSquint", 0.35), ...LR("mouthSmile", 0.25), ...LR("browOuterUp", 0.45), browInnerUp: 0.3 },
+    accent: { ...LR("cheekSquint", 0.35), ...LR("mouthSmile", 0.25), ...LR("browOuterUp", 0.15), browInnerUp: 0.1 },
     head: { yaw: 0, pitch: -0.06, roll: 0 },
     nod: 1.4,
     stiffness: 15,
@@ -201,8 +201,8 @@ export const MANNER: Record<Emotion, Manner> = {
   },
   surprised: {
     ...neutral,
-    expression: { browInnerUp: 1, ...LR("browOuterUp", 1), ...LR("eyeWide", 0.8), ...LR("mouthSmile", 0.15) },
-    accent: { browInnerUp: 0.4, ...LR("browOuterUp", 0.5), ...LR("eyeWide", 0.4), jawOpen: 0.04 },
+    expression: { browInnerUp: 0.45, ...LR("browOuterUp", 0.5), ...LR("eyeWide", 0.6), jawOpen: 0.08 },
+    accent: { browInnerUp: 0.05, ...LR("browOuterUp", 0.05), ...LR("eyeWide", 0.2), jawOpen: 0.04 },
     head: { yaw: 0, pitch: -0.08, roll: 0 },
     nod: 1.3,
     stiffness: 18,
@@ -228,11 +228,11 @@ export type Reaction = "browFlash" | "smirk" | "wince" | "sneer" | "gasp"
 
 /** each quick expression for a single word */
 export const REACTION: Record<Reaction, Expression> = {
-  browFlash: { browInnerUp: 0.8, ...LR("browOuterUp", 1), ...LR("eyeWide", 0.3) },
+  browFlash: { browInnerUp: 0.2, ...LR("browOuterUp", 0.25), ...LR("eyeWide", 0.2) },
   smirk: { mouthSmileRight: 0.7, cheekSquintRight: 0.5, mouthDimpleRight: 0.3, eyeSquintRight: 0.2, browOuterUpRight: 0.3 },
   wince: { ...LR("eyeSquint", 0.8), ...LR("browDown", 0.7), ...LR("noseSneer", 0.5), ...LR("mouthStretch", 0.45), ...LR("cheekSquint", 0.6) },
   sneer: { noseSneerRight: 0.5, mouthUpperUpRight: 0.45, cheekSquintRight: 0.4, browDownRight: 0.3 },
-  gasp: { browInnerUp: 0.9, ...LR("browOuterUp", 0.9), ...LR("eyeWide", 1), jawOpen: 0.12 },
+  gasp: { browInnerUp: 0.25, ...LR("browOuterUp", 0.3), ...LR("eyeWide", 0.6), jawOpen: 0.2 },
 }
 
 export const isReaction = (name: string): name is Reaction => Object.hasOwn(REACTION, name)
