@@ -24,3 +24,31 @@ export { Humanoid, type HumanoidOptions } from "@drawcall/humanoid"
 export { type Contact, describeGrip, FINGERS, type Finger, type Grip, grip, type GripOptions, Hand, type HandPart, HandPose, type Side } from "@drawcall/hand"
 export { type BodyPart, type Foot, type LocomotionOptions, LocomotionPlanner, type Motion } from "@drawcall/locomotion"
 export { mix } from "./mix"
+export {
+  ArkitFace,
+  type ArkitFaceOptions,
+  type BlendShape,
+  CachedSpeechAlignmentLoader,
+  createSpeech,
+  type Demeanor,
+  type Emotion,
+  EMOTIONS,
+  type Expression,
+  type Eyes,
+  type Face,
+  FacePlanner,
+  type HeadTurn,
+  isEmotion,
+  type Look,
+  type Phone,
+  type Phrase,
+  type Reaction,
+  type Samples,
+  type SpeakOptions,
+  type Speech,
+  type SpeechAlignmentCacheOptions,
+  type SpeechAlignmentRequest,
+  type TranscriptPhone,
+  type TranscriptWord,
+  type Word,
+} from "@drawcall/face"
