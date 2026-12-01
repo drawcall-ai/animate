@@ -13,20 +13,18 @@ export const LINES = {
         text: "Oh, this is wonderful news! You actually did it! I knew you could. I always, always knew it!",
       }),
     phrases: [
-      { words: [0, 4], emotion: "happy", intensity: 0.9, head: { pitch: -0.06, roll: 0.05 }, brows: 0.5, emphasis: [0, 3, 4] },
+      { words: [0, 4], emotion: "happy", intensity: 0.9, head: { pitch: -0.06, roll: 0.05 }, brows: 0.2, emphasis: [0, 3, 4] },
       {
         words: [5, 8],
         emotion: "happy",
         intensity: 1,
         head: { yaw: 0.08 },
-        smile: 0.2,
-        brows: 0.3,
         emphasis: [6, 7],
         glance: [8],
         react: [{ word: 6, reaction: "browFlash", intensity: 0.7 }],
       },
       { words: [9, 12], emotion: "happy", intensity: 0.8, head: { yaw: -0.05, roll: -0.07 }, emphasis: [10] },
-      { words: [13, 17], emotion: "happy", intensity: 1, head: { pitch: -0.08 }, smile: 0.2, squint: 0.3, emphasis: [14, 15, 16] },
+      { words: [13, 17], emotion: "happy", intensity: 1, head: { pitch: -0.08 }, emphasis: [14, 15, 16] },
     ],
   },
   sad: {
@@ -119,7 +117,7 @@ export const LINES = {
       { words: [1, 4], emotion: "surprised", intensity: 0.9, head: { yaw: 0.06 }, emphasis: [3] },
       { words: [5, 8], emotion: "surprised", intensity: 1, question: true, emphasis: [6, 8], react: [{ word: 8, reaction: "browFlash" }] },
       { words: [9, 12], emotion: "surprised", intensity: 0.7, head: { roll: 0.06 }, emphasis: [10, 12], glance: [12] },
-      { words: [13, 16], emotion: "happy", intensity: 1, brows: 0.3, emphasis: [14, 15], react: [{ word: 15, reaction: "browFlash", intensity: 0.7 }] },
+      { words: [13, 16], emotion: "happy", intensity: 1, emphasis: [14, 15], react: [{ word: 15, reaction: "browFlash", intensity: 0.7 }] },
     ],
   },
 } satisfies Record<string, { aligned: () => Promise<unknown>; phrases: readonly Phrase[] }>

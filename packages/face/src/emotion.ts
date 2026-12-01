@@ -70,15 +70,8 @@ export const MANNER: Record<Emotion, Manner> = {
   neutral,
   happy: {
     ...neutral,
-    expression: {
-      ...LR("mouthSmile", 0.8, 0.7),
-      ...LR("cheekSquint", 0.7, 0.6),
-      ...LR("eyeSquint", 0.25),
-      ...LR("browOuterUp", 0.3),
-      browInnerUp: 0.15,
-      mouthShrugUpper: 0.1,
-    },
-    accent: { ...LR("cheekSquint", 0.35), ...LR("mouthSmile", 0.25), ...LR("browOuterUp", 0.15), browInnerUp: 0.1 },
+    expression: { ...LR("mouthSmile", 0.35, 0.32), ...LR("cheekSquint", 0.3, 0.25), ...LR("eyeSquint", 0.1), mouthShrugUpper: 0.1 },
+    accent: { ...LR("cheekSquint", 0.1), ...LR("mouthSmile", 0.05) },
     head: { yaw: 0, pitch: -0.06, roll: 0 },
     nod: 1.4,
     stiffness: 15,
