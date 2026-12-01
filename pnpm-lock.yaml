@@ -61,8 +61,8 @@ importers:
         specifier: ^0.9.1
         version: 0.9.1(vite@8.3.8(@types/node@26.6.6))
       '@drawcall/rig':
-        specifier: ^0.10.0
-        version: 0.10.0(@drawcall/cache@0.9.1(vite@8.3.8(@types/node@26.6.6)))(three@0.187.0)
+        specifier: ^0.11.0
+        version: 0.11.0(@drawcall/cache@0.9.1(vite@8.3.8(@types/node@26.6.6)))(three@0.187.0)
       three:
         specifier: ^0.187.0
         version: 0.187.0
@@ -535,8 +535,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@drawcall/rig@0.10.0':
-    resolution: {integrity: sha512-ZDSNxbnsEXFdXgqhugVnb17+iWrnO1uVTt7zu65JnKTuPJfEAeuOnwJQwTp9XiggyNMWayIysebcHkYhbtNAQg==}
+  '@drawcall/rig@0.11.0':
+    resolution: {integrity: sha512-nhUinjpkKdmD29xq2HnM+rZpaeHGIkxg17mBuBRdq2Y+PfteQCEQFdJKFzu2evK0I4YsYgLyMXKCqjGepnsldw==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@drawcall/cache': ^0.9.1
@@ -1988,7 +1988,7 @@ snapshots:
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@drawcall/rig@0.10.0(@drawcall/cache@0.9.1(vite@8.3.8(@types/node@26.6.6)))(three@0.187.0)':
+  '@drawcall/rig@0.11.0(@drawcall/cache@0.9.1(vite@8.3.8(@types/node@26.6.6)))(three@0.187.0)':
     dependencies:
       '@drawcall/cache': 0.9.1(vite@8.3.8(@types/node@26.6.6))
       '@gltf-transform/core': 4.5.1

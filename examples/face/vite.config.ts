@@ -11,6 +11,8 @@ export default defineConfig({
   // the cache plugin finds the loads of Jean Phil's rig and of each line's alignment in the source and computes them in Node,
   // into public/_cache; the page reads them
   plugins: [cache()],
+  // @drawcall/rig finds its packaged face parts beside its modules (`new URL(…, import.meta.url)`), which pre-bundling moves
+  optimizeDeps: { exclude: ["@drawcall/rig"] },
   server: { headers },
   preview: { headers },
   build: { target: "es2023" },

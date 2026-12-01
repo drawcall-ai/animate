@@ -11,7 +11,7 @@
   "dependencies": {
     "@drawcall/animate": "workspace:*",
     "@drawcall/cache": "^0.9.1",
-    "@drawcall/rig": "^0.10.0",
+    "@drawcall/rig": "^0.11.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

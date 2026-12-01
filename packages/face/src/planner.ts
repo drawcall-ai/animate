@@ -54,8 +54,6 @@ const YIELDS: readonly (readonly [BlendShape, number])[] = [
       ] as const,
   ),
 ]
-/** the upper face may push past 1 (an accent on a held expression); the mouth stays within its shapes */
-const UPPER = /^(brow|cheekSquint|eyeSquint)/
 
 let planners = 0
 
@@ -163,20 +161,20 @@ export class FacePlanner {
     add(w, "eyeSquintRight", squint)
   }
 
-  /** the cheeks raised with the smile and trailing the lips; then the lips shut by `shut` whatever else asks, and every shape kept within its range */
+  /** the cheeks raised with the smile and trailing the lips; then the lips shut by `shut` whatever else asks, and every shape kept within ARKit's range */
   #settle(dt: number, w: Expression, shut: number) {
     add(w, "cheekSquintLeft", 0.35 * (w.mouthSmileLeft ?? 0))
     add(w, "cheekSquintRight", 0.35 * (w.mouthSmileRight ?? 0))
-    for (const k of ["cheekSquintLeft", "cheekSquintRight", "cheekPuff"] as const) w[k] = springOf(this.#cheeks, k, 9).step(within(k, w[k] ?? 0), dt)
+    for (const k of ["cheekSquintLeft", "cheekSquintRight", "cheekPuff"] as const) w[k] = springOf(this.#cheeks, k, 9).step(within(w[k] ?? 0), dt)
     for (const [k, yields] of YIELDS) if (w[k] !== undefined) w[k] *= 1 - yields * shut
-    for (const [k, v] of weightsOf(w)) w[k] = within(k, v)
+    for (const [k, v] of weightsOf(w)) w[k] = within(v)
     // `mouthClose` closes the lips against the jaw's opening: more pushes them through each other
     if (w.mouthClose !== undefined) w.mouthClose = Math.min(w.mouthClose, w.jawOpen ?? 0)
   }
 }
 
-/** `value` of the shape `name` kept within its range */
-const within = (name: BlendShape, value: number) => MathUtils.clamp(value, 0, UPPER.test(name) ? 1.3 : 1)
+/** a weight kept within ARKit's range, 0…1 */
+const within = (value: number) => MathUtils.clamp(value, 0, 1)
 
 /** a seeded uniform [0, 1) (mulberry32): the same seed, the same numbers */
 function seeded(seed: number): () => number {

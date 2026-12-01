@@ -8,9 +8,7 @@ export const jeanPhil = () =>
   new CachedRigLoader().loadAsync({
     object: async () => {
       const { ModelLoader } = await import("@drawcall/rig")
-      const { scene } = await new ModelLoader().loadAsync("jean-phil.glb").catch((error: unknown) => {
-        throw new Error("jean-phil.glb did not load: it is supplied separately, not distributed; put it into public/", { cause: error })
-      })
+      const { scene } = await new ModelLoader().loadAsync("jean-phil.glb")
       scene.rotation.y = -Math.PI / 2
       scene.scale.setScalar(1.8)
       scene.position.y = 0.49 * 1.8
@@ -79,7 +77,7 @@ export const jeanPhil = () =>
         subnasale: [0, 1.5952, 0.1082],
         noseBridge: [0, 1.6308, 0.1055],
         glabella: [0, 1.6479, 0.1006],
-        hairline: [0, 1.6623, 0.0992],
+        hairline: [0, 1.6593, 0.0997],
       },
     },
   })
