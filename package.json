@@ -1,0 +1,25 @@
+{
+  "name": "@drawcall/animate",
+  "version": "0.0.0-mvp",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/animate.js",
+  "types": "./dist/animate.d.ts",
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc --noEmit && npm run build && node --test test/*.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "three": ">=0.185.0 <1"
+  },
+  "devDependencies": {
+    "@types/three": "0.185.0",
+    "three": "0.185.0",
+    "typescript": "5.9.3"
+  }
+}
