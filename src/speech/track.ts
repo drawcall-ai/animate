@@ -7,8 +7,11 @@ interface Word {
   readonly end: number;
 }
 
+export const ENERGY_RATE = 100;
+
 export interface Track {
   keys: number[][];
+  /** Relative loudness from 0 to 255, sampled at ENERGY_RATE Hz. */
   energy: number[];
   words: Word[];
 }
@@ -76,7 +79,9 @@ export function playback(track: unknown): LipSync {
     mouth.closure = values[channels.length];
     const open = 1 - mouth.closure;
     const level =
-      energy[Math.max(0, Math.min(energy.length - 1, Math.round(time * 100)))];
+      energy[
+        Math.max(0, Math.min(energy.length - 1, Math.round(time * ENERGY_RATE)))
+      ];
     weights.jawOpen =
       (weights.jawOpen ?? 0) * (0.6 + (0.8 * level) / 255) * open;
     weights.mouthClose = Math.min(weights.jawOpen, weights.mouthClose ?? 0);

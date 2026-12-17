@@ -10,4 +10,4 @@ Use `face(model)` with ARKit expressions. For recorded English dialogue, install
 npm install @drawcall/cache @audio/decode @audio/resample-sinc cmu-pronouncing-dictionary fft.js onnxruntime-web
 ```
 
-Node prepares dialogue locally using the bundled English model. Browsers load only the prepared timing and mouth data. Play the recording separately.
+Node prepares dialogue locally using the bundled English aligner. Browsers load only the prepared timing and mouth data. Play the recording separately.

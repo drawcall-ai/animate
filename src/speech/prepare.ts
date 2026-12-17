@@ -4,26 +4,27 @@ import resample from "@audio/resample-sinc";
 import { publicURL } from "@drawcall/cache";
 import { readFileSync } from "node:fs";
 import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
-import { mfcc, RATE, HOP, WINDOW } from "./mfcc.js";
+import { mfcc, FEATURES, RATE, HOP, WINDOW } from "./mfcc.js";
 import { viterbi } from "./ctc.js";
 import { articulate } from "./articulation.js";
-import type { Track } from "./track.js";
+import { ENERGY_RATE, type Track } from "./track.js";
 import { pronounce } from "./pronounce.js";
 
-// The model emits one score per ARPAbet phone followed by the CTC blank.
+// The aligner emits one score per ARPAbet phone followed by the CTC blank.
 const PHONES =
   "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(
     " ",
   );
 // The threaded WASM backend fetches a file: worker URL, which Node cannot load.
 env.wasm.numThreads = 1;
-const aligner = new URL("../../model/aligner.onnx", import.meta.url);
+const aligner = new URL("../../aligner/english.onnx", import.meta.url);
 let session: Promise<InferenceSession> | undefined;
 
 function loudness(samples: Float32Array) {
+  const step = RATE / ENERGY_RATE;
   const rms: number[] = [];
-  for (let i = 0; i < samples.length; i += HOP) {
-    const frame = samples.subarray(i, i + HOP);
+  for (let i = 0; i < samples.length; i += step) {
+    const frame = samples.subarray(i, i + step);
     rms.push(Math.sqrt(frame.reduce((s, x) => s + x * x, 0) / frame.length));
   }
   const smooth = rms.map((_, i) => {
@@ -59,8 +60,8 @@ export async function prepare(audio: string, text: string): Promise<Track> {
   });
   const energy = loudness(samples);
   const features = mfcc(samples);
-  const frames = features.length / 39;
-  const input = new Tensor("float32", features, [1, frames, 39]);
+  const frames = features.length / FEATURES;
+  const input = new Tensor("float32", features, [1, frames, FEATURES]);
   session ??= InferenceSession.create(readFileSync(aligner)).catch(
     (error: unknown) => {
       session = undefined;

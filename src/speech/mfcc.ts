@@ -5,6 +5,8 @@ export const WINDOW = 400;
 export const HOP = 160;
 const SIZE = 512;
 const BANDS = 26;
+const CEPSTRA = 13;
+export const FEATURES = 3 * CEPSTRA;
 const fft = new FFT(SIZE);
 const hamming = Float32Array.from(
   { length: WINDOW },
@@ -24,7 +26,7 @@ const filters = Array.from({ length: BANDS }, (_, i) => {
     Math.min(j / (peak - left), (right - left - j) / (right - peak)),
   );
 });
-const cosine = Array.from({ length: 13 }, (_, i) =>
+const cosine = Array.from({ length: CEPSTRA }, (_, i) =>
   Array.from({ length: BANDS }, (_, j) =>
     Math.cos((Math.PI * i * (j + 0.5)) / BANDS),
   ),
@@ -39,7 +41,7 @@ export function mfcc(samples: Float32Array) {
   const spectrum = new Float64Array(2 * SIZE);
   const power = new Float32Array(SIZE / 2 + 1);
   const mel = new Float32Array(BANDS);
-  const out = new Float32Array(frames * 39);
+  const out = new Float32Array(frames * FEATURES);
   for (let t = 0; t < frames; t++) {
     for (let j = 0; j < WINDOW; j++) {
       const i = t * HOP + j;
@@ -55,28 +57,31 @@ export function mfcc(samples: Float32Array) {
         sum += filter[j] * power[bins[i] + j];
       mel[i] = Math.log(sum + 1e-10);
     }
-    for (let i = 0; i < 13; i++)
-      out[t * 39 + i] = cosine[i].reduce((sum, c, j) => sum + c * mel[j], 0);
+    for (let i = 0; i < CEPSTRA; i++)
+      out[t * FEATURES + i] = cosine[i].reduce(
+        (sum, c, j) => sum + c * mel[j],
+        0,
+      );
   }
 
   // Compute both orders before normalization, repeating edge frames.
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 2 * CEPSTRA; i++) {
     const at = (t: number) =>
-      out[Math.max(0, Math.min(t, frames - 1)) * 39 + i];
+      out[Math.max(0, Math.min(t, frames - 1)) * FEATURES + i];
     for (let t = 0; t < frames; t++)
-      out[t * 39 + i + 13] =
+      out[t * FEATURES + i + CEPSTRA] =
         (at(t + 1) - at(t - 1) + 2 * (at(t + 2) - at(t - 2))) / 10;
   }
-  for (let i = 0; i < 39; i++) {
+  for (let i = 0; i < FEATURES; i++) {
     let sum = 0,
       squares = 0;
-    for (let j = i; j < out.length; j += 39) {
+    for (let j = i; j < out.length; j += FEATURES) {
       sum += out[j];
       squares += out[j] ** 2;
     }
     const mean = sum / frames;
     const deviation = Math.sqrt(Math.max(1e-10, squares / frames - mean ** 2));
-    for (let j = i; j < out.length; j += 39)
+    for (let j = i; j < out.length; j += FEATURES)
       out[j] = (out[j] - mean) / deviation;
   }
   return out;
