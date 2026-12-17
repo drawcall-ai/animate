@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Bone, Vector3 } from "three";
-import { hand } from "../dist/animate.js";
+import { hand } from "@drawcall/animate";
 
-function wrist(side) {
+function wrist(side: string) {
   const root = new Bone();
   root.name = side + "Hand";
   for (const finger of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
@@ -19,13 +19,17 @@ function wrist(side) {
       parent = bone;
     }
   }
-  return root;
+  function bone(name: string) {
+    const joint = root.getObjectByName(side + name);
+    assert.ok(joint, side + name);
+    return joint;
+  }
+  return { root, bone };
 }
 
 test("mirrored grips respect open fingers, thumb opposition and the bound pose", () => {
   for (const side of ["left", "right"]) {
-    const root = wrist(side);
-    const bone = (name) => root.getObjectByName(side + name);
+    const { root, bone } = wrist(side);
     const sign = side === "left" ? 1 : -1;
     const ring = bone("RingProximal");
     const thumb = bone("ThumbMetacarpal");
@@ -56,7 +60,7 @@ test("mirrored grips respect open fingers, thumb opposition and the bound pose",
 });
 
 test("incomplete hands fail at bind time with the missing joint", () => {
-  const root = wrist("right");
-  root.getObjectByName("rightThumbMetacarpal").removeFromParent();
+  const { root, bone } = wrist("right");
+  bone("ThumbMetacarpal").removeFromParent();
   assert.throws(() => hand(root), /rightThumbMetacarpal/);
 });

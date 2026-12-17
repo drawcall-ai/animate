@@ -1,90 +1,30 @@
+/// <reference types="node" />
 import decode from "@audio/decode";
 import resample from "@audio/resample-sinc";
 import { publicURL } from "@drawcall/cache";
-import {
-  AutoModelForCTC,
-  AutoProcessor,
-  Tensor,
-} from "@huggingface/transformers";
+import { readFileSync } from "node:fs";
+import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
+import { mfcc, FEATURES, RATE, HOP, WINDOW } from "./mfcc.js";
 import { viterbi } from "./ctc.js";
 import { articulate } from "./articulation.js";
-import type { Track } from "./track.js";
+import { ENERGY_RATE, type Track } from "./track.js";
 import { pronounce } from "./pronounce.js";
 
-// CTC forced alignment: a wav2vec2 model that hears IPA phones gives each 20 ms frame of the recording a probability per phone, and
-// the most likely path through the text's dictionary phones, in order, times each of them.
+// The aligner emits one score per ARPAbet phone followed by the CTC blank.
+const PHONES =
+  "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(
+    " ",
+  );
+// The threaded WASM backend fetches a file: worker URL, which Node cannot load.
+env.wasm.numThreads = 1;
+const aligner = new URL("../../aligner/english.onnx", import.meta.url);
+let session: Promise<InferenceSession> | undefined;
 
-const MODEL = "onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX";
-/** the model's commit whose vocabulary `TOKEN` holds */
-const REVISION = "c69750f5043e5e1f8a71ab95dd3b98338c280c92";
-/** the model's sample rate (Hz) */
-const RATE = 16000;
-/** the model's blank token */
-const BLANK = 0;
-/** the model's token for each ARPAbet phone, by its IPA: stressed AH and ER sound other than unstressed ones */
-const TOKEN: Record<string, number> = {
-  AA: 41, // ɑː
-  AE: 36, // æ
-  AH1: 33, // ʌ
-  AH: 7, // ə
-  AO: 67, // ɔː
-  AW: 53, // aʊ
-  AY: 37, // aɪ
-  EH: 14, // ɛ
-  ER1: 63, // ɜː
-  ER: 43, // ɚ
-  EY: 44, // eɪ
-  IH: 17, // ɪ
-  IY: 30, // iː
-  OW: 49, // oʊ
-  OY: 100, // ɔɪ
-  UH: 29, // ʊ
-  UW: 46, // uː
-  B: 26,
-  CH: 66, // tʃ
-  D: 12,
-  DH: 22, // ð
-  F: 23,
-  G: 35, // ɡ
-  HH: 39, // h
-  JH: 60, // dʒ
-  K: 11,
-  L: 8,
-  M: 13,
-  N: 4,
-  NG: 42, // ŋ
-  P: 18,
-  R: 27, // ɹ
-  S: 5,
-  SH: 38, // ʃ
-  T: 6,
-  TH: 52, // θ
-  V: 25,
-  W: 32,
-  Y: 24, // j
-  Z: 21,
-  ZH: 65, // ʒ
-};
-
-function loadModel() {
-  return Promise.all([
-    AutoProcessor.from_pretrained(MODEL, { revision: REVISION }),
-    AutoModelForCTC.from_pretrained(MODEL, { revision: REVISION, dtype: "q8" }),
-  ]);
-}
-
-let loaded: ReturnType<typeof loadModel> | undefined;
-function model() {
-  return (loaded ??= loadModel().catch((error: unknown) => {
-    loaded = undefined;
-    throw error;
-  }));
-}
-
-function loudness(samples: Float32Array) {
+function measureEnergy(samples: Float32Array) {
+  const step = RATE / ENERGY_RATE;
   const rms: number[] = [];
-  for (let i = 0; i < samples.length; i += 160) {
-    const frame = samples.subarray(i, i + 160);
+  for (let i = 0; i < samples.length; i += step) {
+    const frame = samples.subarray(i, i + step);
     rms.push(Math.sqrt(frame.reduce((s, x) => s + x * x, 0) / frame.length));
   }
   const smooth = rms.map((_, i) => {
@@ -104,10 +44,9 @@ export async function prepare(audio: string, text: string): Promise<Track> {
   const phones = words.flatMap((word, w) =>
     pronounce(word).map((p) => ({ ...p, w })),
   );
-  const target = phones.map(({ arpabet, stress }) => {
-    const token =
-      (stress === 1 ? TOKEN[arpabet + "1"] : undefined) ?? TOKEN[arpabet];
-    if (token === undefined) throw Error("Unknown phone " + arpabet);
+  const target = phones.map(({ arpabet }) => {
+    const token = PHONES.indexOf(arpabet);
+    if (token < 0) throw Error("Unknown phone " + arpabet);
     return token;
   });
   const response = await fetch(publicURL(audio));
@@ -119,16 +58,28 @@ export async function prepare(audio: string, text: string): Promise<Track> {
     from: decoded.sampleRate,
     to: RATE,
   });
-  const energy = loudness(samples);
-  const [processor, ctc] = await model();
-  const { logits }: { logits: unknown } = await ctc(await processor(samples));
-  if (!(logits instanceof Tensor) || !(logits.data instanceof Float32Array))
-    throw Error(`${MODEL} gave no float32 logits`);
-  const [, frames, tokens] = logits.dims;
-
-  const spans = viterbi(logits.data, frames, tokens, target, BLANK);
-  const frame = samples.length / RATE / frames;
-  const centers = spans.map(([a, b]) => ((a + b + 1) * frame) / 2);
+  const energy = measureEnergy(samples);
+  const features = mfcc(samples);
+  const frames = features.length / FEATURES;
+  const input = new Tensor("float32", features, [1, frames, FEATURES]);
+  session ??= InferenceSession.create(readFileSync(aligner)).catch(
+    (error: unknown) => {
+      session = undefined;
+      throw error;
+    },
+  );
+  const { logits } = await (await session).run({ mfcc: input });
+  if (!(logits?.data instanceof Float32Array))
+    throw Error("Expected float32 phone scores");
+  const spans = viterbi(
+    logits.data,
+    frames,
+    PHONES.length + 1,
+    target,
+    PHONES.length,
+  );
+  // A frame is centred half a window after its first sample.
+  const centers = spans.map(([a, b]) => ((a + b) * HOP + WINDOW) / (2 * RATE));
   const timed = phones.map((p, i) => {
     const time = centers[i];
     const start = i

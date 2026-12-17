@@ -9,7 +9,7 @@ import {
   Vector3,
   Quaternion,
 } from "three";
-import { clearance, limb, curve, swivel } from "../dist/animate.js";
+import { clearance, limb, curve, swivel } from "@drawcall/animate";
 
 test("reach under a turned parent through deep flexion and beyond both limits", () => {
   const root = new Object3D(),
