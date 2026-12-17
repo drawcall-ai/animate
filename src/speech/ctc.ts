@@ -8,7 +8,7 @@ export function viterbi(
   blank: number,
 ): [number, number][] {
   if (!frames) throw Error("No audio frames to align");
-  if (target.length === 0) throw new Error("Nothing to align: no tokens");
+  if (target.length === 0) throw Error("Nothing to align: no tokens");
   const states = 2 * target.length + 1;
   const tokenOf = (s: number) => (s % 2 ? target[(s - 1) / 2] : blank);
   const score = new Float32Array(frames * states).fill(-Infinity),
@@ -28,7 +28,7 @@ export function viterbi(
     }
   const end = (frames - 1) * states;
   if (Math.max(score[end + states - 1], score[end + states - 2]) === -Infinity)
-    throw new Error("The recording is too short for its text");
+    throw Error("The recording is too short for its text");
   let s =
     score[end + states - 1] > score[end + states - 2] ? states - 1 : states - 2;
   const spans: [number, number][] = target.map(() => [-1, -1]);

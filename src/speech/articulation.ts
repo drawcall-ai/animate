@@ -1,28 +1,29 @@
 import { key } from "./track.js";
 import { type Phone, VOWEL } from "./phone.js";
-import type { Expression } from "../face.js";
-/** a target of the mouth: its shape, and how shut the lips are (0…1), which the face holds against whatever else would part them */
-type Target = { shape: Expression; shut: number };
+import type { Expression, Mouth } from "../face.js";
 
-const target = (shape: Expression, shut = 0): Target => ({ shape, shut });
+const target = (weights: Expression, closure = 0): Mouth => ({
+  weights,
+  closure,
+});
 /** the jaw opens the mouth, the lower lip riding up with the lower teeth */
-const jaw = (open: number, extra: Expression = {}): Target =>
+const jaw = (open: number, extra: Expression = {}): Mouth =>
   target({
     jawOpen: open,
     mouthClose: 0.2 * open,
     mouthShrugLower: 0.5 * open,
     ...extra,
   });
-const spread = (open: number, k: number): Target =>
+const spread = (open: number, k: number): Mouth =>
   jaw(open, { mouthStretchLeft: k, mouthSmileLeft: 0.4 * k });
 /** rounding pushes the lips forward; funnel and pucker also drop the lower lip, which `mouthClose` lifts back over the teeth */
-const round = (open: number, funnel: number, pucker: number): Target =>
+const round = (open: number, funnel: number, pucker: number): Mouth =>
   jaw(open, {
     mouthFunnel: funnel,
     mouthPucker: pucker,
     mouthClose: 0.2 * open + 0.1 * (funnel + pucker),
   });
-/** the lips shut, held through the phone's span: pressed and rolled a little in, which keeps them together under a frown */
+/** the lips shut, held through the phone's span: pressed and rolled a little in, which keeps them together under a smile or frown */
 const CLOSED = target(
   { mouthPressLeft: 0.3, mouthRollLower: 0.3, mouthRollUpper: 0.2 },
   1,
@@ -38,7 +39,7 @@ const LABIODENTAL = target({
 
 /** targets per ARPAbet phone: the jaw opens most for a and o, little for ee and oo; the lips spread for ee and i, round for o, oo,
  * w and r, flare for sh. A diphthong glides through two. */
-const TARGETS: Record<string, readonly Target[]> = {
+const TARGETS: Record<string, readonly Mouth[]> = {
   IY: [spread(0.06, 0.75)],
   IH: [spread(0.13, 0.45)],
   EY: [spread(0.17, 0.35), spread(0.07, 0.6)],
@@ -119,12 +120,12 @@ const anticipated = (ph: Phone) =>
     ? ph.start
     : ph.time + (OFFSET[ph.arpabet] ?? (VOWEL.test(ph.arpabet) ? 0.01 : -0.02));
 
-const scaled = ({ shape, shut }: Target, k: number): Target =>
+const scaled = ({ weights, closure }: Mouth, k: number): Mouth =>
   target(
     Object.fromEntries(
-      Object.entries(shape).map(([name, value]) => [name, value * k]),
+      Object.entries(weights).map(([name, value]) => [name, value * k]),
     ),
-    shut,
+    closure,
   );
 /** the vowel the phones after the `i`th come to before any pause */
 function vowelAfter(phones: readonly Phone[], i: number): Phone | undefined {
@@ -135,38 +136,37 @@ function vowelAfter(phones: readonly Phone[], i: number): Phone | undefined {
 }
 
 /** a consonant's target rounded ahead for `vowel`'s: its funnel and pucker by `AHEAD`, the lips' spread giving way to them */
-function roundedFor({ shape, shut }: Target, vowel: Target): Target {
-  const funnel = AHEAD * (vowel.shape.mouthFunnel ?? 0),
-    pucker = AHEAD * (vowel.shape.mouthPucker ?? 0),
+function roundedFor({ weights, closure }: Mouth, vowel: Mouth): Mouth {
+  const funnel = AHEAD * (vowel.weights.mouthFunnel ?? 0),
+    pucker = AHEAD * (vowel.weights.mouthPucker ?? 0),
     spread = 1 - Math.min(1, funnel + pucker);
 
   return target(
     {
-      ...shape,
+      ...weights,
       mouthFunnel: funnel,
       mouthPucker: pucker,
-      mouthClose: (shape.mouthClose ?? 0) + 0.1 * (funnel + pucker),
-      mouthStretchLeft: (shape.mouthStretchLeft ?? 0) * spread,
-      mouthSmileLeft: (shape.mouthSmileLeft ?? 0) * spread,
+      mouthClose: (weights.mouthClose ?? 0) + 0.1 * (funnel + pucker),
+      mouthStretchLeft: (weights.mouthStretchLeft ?? 0) * spread,
+      mouthSmileLeft: (weights.mouthSmileLeft ?? 0) * spread,
     },
-    shut,
+    closure,
   );
 }
 
 export function articulate(phones: readonly Phone[]) {
   const keys: number[][] = [];
-  const add = (t: number, target: Target) =>
-    keys.push(key(t - LEAD, target.shape, target.shut));
+  const add = (t: number, mouth: Mouth) => keys.push(key(t - LEAD, mouth));
   const long = phones.map(
-    (ph, i) => VOWEL.test(ph.arpabet) && ph.end - ph.start > LONG,
+    (ph) => VOWEL.test(ph.arpabet) && ph.end - ph.start > LONG,
   );
   // each phone's first key within its span and after the one before's: its anticipation kept where there is room for it
   const first: number[] = [];
   for (const [i, ph] of phones.entries()) {
-    const own = long[i]
+    const onset = long[i]
       ? ph.start + HOLD_IN
       : Math.min(ph.end, Math.max(ph.start, anticipated(ph)));
-    first.push(i === 0 ? own : Math.max(first[i - 1] + APART, own));
+    first.push(i === 0 ? onset : Math.max(first[i - 1] + APART, onset));
   }
   const rest = target({});
   // the mouth rests before the first phone and in pauses
@@ -181,23 +181,23 @@ export function articulate(phones: readonly Phone[]) {
       : undefined;
     const closed = targets[0] === CLOSED,
       own = scaled(targets[0], k),
-      start = closed
+      from = closed
         ? CLOSED
         : vowel
           ? roundedFor(own, TARGETS[vowel.arpabet][0])
           : own;
-    add(t0, start);
+    add(t0, from);
     // a later key, held or gliding to: before the next phone's first, else none
-    const later = (t: number, to: Target) => {
+    const later = (t: number, mouth: Mouth) => {
       const at = Math.min(t, (first[i + 1] ?? Infinity) - APART);
-      if (at > t0 + 0.01) add(at, to);
+      if (at > t0 + 0.01) add(at, mouth);
     };
-    const end = targets[1] ? scaled(targets[1], k) : start;
+    const to = targets[1] ? scaled(targets[1], k) : from;
     // the lips held shut through the span, a long vowel held through its room, gliding to a diphthong's second target; a short
     // diphthong glides from its first target at the centre to its second near the end of its span
     if (closed) later(Math.max(ph.start + 0.02, ph.end - 0.01), CLOSED);
-    else if (long[i]) later(ph.end - HOLD_OUT, end);
-    else if (targets[1]) later(t0 + 0.75 * (ph.end - t0), end);
+    else if (long[i]) later(ph.end - HOLD_OUT, to);
+    else if (targets[1]) later(t0 + 0.75 * (ph.end - t0), to);
     // at rest in a gap between spans, back before the next phone's gesture begins
     if (!next) add(Math.max(ph.end, t0) + REST, rest);
     else if (next.start - ph.end > PAUSE) {

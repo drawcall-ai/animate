@@ -47,7 +47,7 @@ Use `roll` to share palm rotation with the forearm. On release, open before with
 
 ### Faces and dialogue
 
-Give the listener a reaction before the first word and let it evolve through pauses. A glance can lead a turn. Keep a smile in the cheeks and eyes so it reads even when the lips press together.
+Give the listener a reaction before the first word and let it evolve through pauses. A glance can lead a turn. Let a smile reach the cheeks and eyes.
 
 For recorded English, use the `@drawcall/cache` Vite plugin. Keep the load literal so the plugin finds it. Match what was actually said, spelling out numbers.
 
@@ -55,13 +55,14 @@ For recorded English, use the `@drawcall/cache` Vite plugin. Keep the load liter
 import { face } from "@drawcall/animate"
 import { CachedLipSyncLoader } from "@drawcall/animate/lip-sync"
 
+const voice = new Audio("/welcome.mp3")
 const act = face(model)
 const say = await new CachedLipSyncLoader().loadAsync({
   audio: "/welcome.mp3", text: "Welcome back!"
 })
 
 function update(smile) {
-  act({ mouthSmileLeft: smile, mouthSmileRight: smile, cheekSquintLeft: smile * .4, cheekSquintRight: smile * .4 }, say(audio.currentTime))
+  act({ mouthSmileLeft: smile, mouthSmileRight: smile, cheekSquintLeft: smile * .4, cheekSquintRight: smile * .4 }, say(voice.currentTime))
 }
 ```
 

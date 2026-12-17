@@ -123,7 +123,7 @@ export async function prepare(audio: string, text: string): Promise<Track> {
   const [processor, ctc] = await model();
   const { logits }: { logits: unknown } = await ctc(await processor(samples));
   if (!(logits instanceof Tensor) || !(logits.data instanceof Float32Array))
-    throw new Error(`${MODEL} gave no float32 logits`);
+    throw Error(`${MODEL} gave no float32 logits`);
   const [, frames, tokens] = logits.dims;
 
   const spans = viterbi(logits.data, frames, tokens, target, BLANK);

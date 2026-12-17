@@ -19,7 +19,7 @@ export interface LipSync {
   readonly words: readonly Word[];
 }
 
-// The two sides of each speech shape share one curve. The last channel holds lip closure.
+// Author only Left for paired shapes. Playback mirrors it to Right. The last channel holds lip closure.
 const channels = [
   "jawOpen",
   "mouthClose",
@@ -35,12 +35,36 @@ const channels = [
   "tongueOut",
 ] as const;
 
-export function key(time: number, shape: Expression, closure: number) {
-  return [time, ...channels.map((name) => shape[name] ?? 0), closure];
+export function key(time: number, { weights, closure }: Mouth) {
+  return [time, ...channels.map((name) => weights[name] ?? 0), closure];
 }
 
-export function playback({ keys, energy, words }: Track): LipSync {
-  if (!energy.length || keys.some((row) => row.length !== channels.length + 2))
+export function playback(track: unknown): LipSync {
+  if (
+    !track ||
+    typeof track !== "object" ||
+    !("keys" in track) ||
+    !("energy" in track) ||
+    !("words" in track)
+  )
+    throw Error("Invalid lip sync track");
+  const { keys, energy, words } = track;
+  if (
+    !Array.isArray(energy) ||
+    !energy.length ||
+    !energy.every(Number.isFinite) ||
+    !Array.isArray(keys) ||
+    keys.some(
+      (row) => !Array.isArray(row) || row.length !== channels.length + 2,
+    ) ||
+    !Array.isArray(words) ||
+    words.some(
+      (w) =>
+        typeof w?.text !== "string" ||
+        !Number.isFinite(w.start) ||
+        !Number.isFinite(w.end),
+    )
+  )
     throw Error("Invalid lip sync track");
   const sample = curve(keys);
   const weights: Expression = {};

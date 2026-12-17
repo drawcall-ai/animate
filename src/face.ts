@@ -57,6 +57,7 @@ export type Expression = Partial<Record<BlendShape, number>>;
 
 export interface Mouth {
   readonly weights: Expression;
+  /** 0…1. At 1, suppress jaw opening, its paired mouthClose and shapes that part the lips. Keep the mouth corners expressive. */
   readonly closure: number;
 }
 
@@ -82,7 +83,10 @@ export function face(model: Object3D) {
         values: mesh.morphTargetInfluences,
         index,
         name,
-        yields: /^(jawOpen|mouth)/.test(name),
+        yields:
+          /^(jawOpen|mouthClose|mouthFunnel|mouthLowerDown|mouthUpperUp|tongueOut)/.test(
+            name,
+          ),
       });
     }
   });

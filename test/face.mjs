@@ -7,7 +7,7 @@ import { articulate } from "../dist/speech/articulation.js";
 import { playback } from "../dist/speech/track.js";
 import { viterbi } from "../dist/speech/ctc.js";
 
-test("a lip seal survives a smile on every mesh, without suppressing a blink", () => {
+test("a lip seal suppresses jaw opening while preserving a smile and blink on every mesh", () => {
   const model = new Group();
   function part() {
     const mesh = new Mesh();
@@ -35,7 +35,7 @@ test("a lip seal survives a smile on every mesh, without suppressing a blink", (
   );
   const say = playback({ keys, energy: [255], words: [] });
   act({ jawOpen: 0.25, mouthSmileLeft: 0.8, eyeBlinkRight: 1 }, say(0.25));
-  assert.deepEqual(skin, [0, 0, 1, 0.4]);
+  assert.deepEqual(skin, [0, 0.8, 1, 0.4]);
   assert.deepEqual(teeth, skin);
   act({}, say(0.09));
   assert.ok(skin[0] > 0.4);
