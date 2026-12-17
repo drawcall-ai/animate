@@ -1,7 +1,6 @@
 {
   "name": "@drawcall/animate",
-  "version": "0.0.0-mvp",
-  "private": true,
+  "version": "0.10.0",
   "type": "module",
   "exports": {
     ".": "./dist/animate.js",
@@ -65,5 +64,12 @@
     "onnxruntime-web": {
       "optional": true
     }
-  }
+  },
+  "description": "Procedural animation for Three.js skeletons, hands, faces and recorded dialogue.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drawcall-ai/animate.git"
+  },
+  "sideEffects": false
 }
