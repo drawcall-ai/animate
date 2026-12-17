@@ -1,0 +1,6 @@
+Adolon AI CTC aligner
+https://huggingface.co/adolon-ai/ctc-aligner/tree/7157f59fc2c4462e98e24f153584b41a87240498
+
+Modified by Drawcall. Large convolution weights were quantized to signed
+4-bit integers per output channel and packed into a single ONNX opset 21 file.
+Distributed under the Apache License, Version 2.0.

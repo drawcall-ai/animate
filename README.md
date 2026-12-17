@@ -7,7 +7,7 @@ The bundled `animate` skill shows how to choreograph movement, contact and dialo
 Use `face(model)` with ARKit expressions. For recorded English dialogue, install the optional speech dependencies and enable `cache()` from `@drawcall/cache/vite` in Vite 8 or later.
 
 ```sh
-npm install @drawcall/cache @audio/decode @audio/resample-sinc @huggingface/transformers@3 cmu-pronouncing-dictionary
+npm install @drawcall/cache @audio/decode @audio/resample-sinc cmu-pronouncing-dictionary fft.js onnxruntime-web
 ```
 
-The first uncached build downloads a roughly 300 MB model in Node. Browsers load only the prepared timing and mouth data. Play the recording separately.
+Node prepares dialogue locally using the bundled English model. Browsers load only the prepared timing and mouth data. Play the recording separately.

@@ -20,7 +20,7 @@ export class CachedLipSyncLoader {
     if (!audio.startsWith("/") || audio.startsWith("//"))
       throw Error("Expected a root-absolute public audio path");
     const entry = new CacheEntry({
-      version: "animate/lip-sync@1",
+      version: "animate/lip-sync@2",
       basePath: this.options.cachePath,
       dependencies: { audio: { value: audio }, text: { value: text } },
     });
