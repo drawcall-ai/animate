@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import decode from "@audio/decode";
 import resample from "@audio/resample-sinc";
 import { publicURL } from "@drawcall/cache";
@@ -14,8 +15,9 @@ const PHONES =
   "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(
     " ",
   );
+// The threaded WASM backend fetches a file: worker URL, which Node cannot load.
 env.wasm.numThreads = 1;
-const model = new URL("../../model/aligner.onnx", import.meta.url);
+const aligner = new URL("../../model/aligner.onnx", import.meta.url);
 let session: Promise<InferenceSession> | undefined;
 
 function loudness(samples: Float32Array) {
@@ -59,7 +61,7 @@ export async function prepare(audio: string, text: string): Promise<Track> {
   const features = mfcc(samples);
   const frames = features.length / 39;
   const input = new Tensor("float32", features, [1, frames, 39]);
-  session ??= InferenceSession.create(readFileSync(model)).catch(
+  session ??= InferenceSession.create(readFileSync(aligner)).catch(
     (error: unknown) => {
       session = undefined;
       throw error;

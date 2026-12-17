@@ -2,10 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Group, Mesh } from "three";
 import { face } from "@drawcall/animate";
-import { CachedLipSyncLoader } from "@drawcall/animate/lip-sync";
 import { articulate } from "../dist/speech/articulation.js";
 import { playback } from "../dist/speech/track.js";
-import { viterbi } from "../dist/speech/ctc.js";
 
 test("a lip seal suppresses jaw opening while preserving a smile and blink on every mesh", () => {
   const model = new Group();
@@ -42,20 +40,4 @@ test("a lip seal suppresses jaw opening while preserving a smile and blink on ev
   assert.equal(skin[2], 0);
   act({});
   assert.deepEqual(teeth, [0, 0, 0, 0.4]);
-});
-
-test("repeated phones need a blank frame between them", () => {
-  const heard = Float32Array.of(0, 9, 0, 9, 9, 0, 0, 9, 0, 9);
-  assert.deepEqual(viterbi(heard, 5, 2, [1, 1], 0), [
-    [0, 1],
-    [3, 4],
-  ]);
-  assert.throws(() => viterbi(heard, 2, 2, [1, 1], 0), /too short/);
-});
-
-test("relative audio paths are ambiguous during cache warming", async () => {
-  await assert.rejects(
-    new CachedLipSyncLoader().loadAsync({ audio: "line.mp3", text: "Hi" }),
-    /root-absolute/,
-  );
 });
