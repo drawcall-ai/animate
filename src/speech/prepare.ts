@@ -20,7 +20,7 @@ env.wasm.numThreads = 1;
 const aligner = new URL("../../aligner/english.onnx", import.meta.url);
 let session: Promise<InferenceSession> | undefined;
 
-function loudness(samples: Float32Array) {
+function measureEnergy(samples: Float32Array) {
   const step = RATE / ENERGY_RATE;
   const rms: number[] = [];
   for (let i = 0; i < samples.length; i += step) {
@@ -58,7 +58,7 @@ export async function prepare(audio: string, text: string): Promise<Track> {
     from: decoded.sampleRate,
     to: RATE,
   });
-  const energy = loudness(samples);
+  const energy = measureEnergy(samples);
   const features = mfcc(samples);
   const frames = features.length / FEATURES;
   const input = new Tensor("float32", features, [1, frames, FEATURES]);

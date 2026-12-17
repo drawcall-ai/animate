@@ -11,7 +11,7 @@ export const ENERGY_RATE = 100;
 
 export interface Track {
   keys: number[][];
-  /** Relative loudness from 0 to 255, sampled at ENERGY_RATE Hz. */
+  /** Relative energy from 0 to 255, sampled at ENERGY_RATE Hz. */
   energy: number[];
   words: Word[];
 }
@@ -42,7 +42,7 @@ export function key(time: number, { weights, closure }: Mouth) {
   return [time, ...channels.map((name) => weights[name] ?? 0), closure];
 }
 
-export function playback(track: unknown): LipSync {
+function isTrack(track: unknown): track is Track {
   if (
     !track ||
     typeof track !== "object" ||
@@ -50,25 +50,37 @@ export function playback(track: unknown): LipSync {
     !("energy" in track) ||
     !("words" in track)
   )
-    throw Error("Invalid lip sync track");
+    return false;
   const { keys, energy, words } = track;
-  if (
-    !Array.isArray(energy) ||
-    !energy.length ||
-    !energy.every(Number.isFinite) ||
-    !Array.isArray(keys) ||
-    keys.some(
-      (row) => !Array.isArray(row) || row.length !== channels.length + 2,
-    ) ||
-    !Array.isArray(words) ||
-    words.some(
-      (w) =>
-        typeof w?.text !== "string" ||
-        !Number.isFinite(w.start) ||
-        !Number.isFinite(w.end),
+  return (
+    Array.isArray(energy) &&
+    energy.length > 0 &&
+    energy.every(Number.isFinite) &&
+    Array.isArray(keys) &&
+    keys.every(
+      (row: unknown) =>
+        Array.isArray(row) &&
+        row.length === channels.length + 2 &&
+        row.every(Number.isFinite),
+    ) &&
+    Array.isArray(words) &&
+    words.every(
+      (word: unknown) =>
+        word !== null &&
+        typeof word === "object" &&
+        "text" in word &&
+        typeof word.text === "string" &&
+        "start" in word &&
+        Number.isFinite(word.start) &&
+        "end" in word &&
+        Number.isFinite(word.end),
     )
-  )
-    throw Error("Invalid lip sync track");
+  );
+}
+
+export function playback(track: unknown): LipSync {
+  if (!isTrack(track)) throw Error("Invalid lip sync track");
+  const { keys, energy, words } = track;
   const sample = curve(keys);
   const weights: Expression = {};
   const mouth = { weights, closure: 0 };
@@ -78,12 +90,12 @@ export function playback(track: unknown): LipSync {
     for (let i = 0; i < channels.length; i++) weights[channels[i]] = values[i];
     mouth.closure = values[channels.length];
     const open = 1 - mouth.closure;
-    const level =
-      energy[
-        Math.max(0, Math.min(energy.length - 1, Math.round(time * ENERGY_RATE)))
-      ];
+    const frame = Math.max(
+      0,
+      Math.min(energy.length - 1, Math.round(time * ENERGY_RATE)),
+    );
     weights.jawOpen =
-      (weights.jawOpen ?? 0) * (0.6 + (0.8 * level) / 255) * open;
+      (weights.jawOpen ?? 0) * (0.6 + (0.8 * energy[frame]) / 255) * open;
     weights.mouthClose = Math.min(weights.jawOpen, weights.mouthClose ?? 0);
     weights.mouthFunnel = (weights.mouthFunnel ?? 0) * open;
     weights.mouthStretchRight = weights.mouthStretchLeft =

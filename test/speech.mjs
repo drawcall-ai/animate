@@ -4,7 +4,7 @@ import test from "node:test";
 import { CachedLipSyncLoader } from "@drawcall/animate/lip-sync";
 import { viterbi } from "../dist/speech/ctc.js";
 import { prepare } from "../dist/speech/prepare.js";
-import { playback } from "../dist/speech/track.js";
+import { key, playback } from "../dist/speech/track.js";
 
 test("the bundled aligner separates both M closures in Mama", async () => {
   // eSpeak NG 1.52, default English voice, resampled to 16 kHz.
@@ -18,6 +18,16 @@ test("the bundled aligner separates both M closures in Mama", async () => {
   assert.ok(say(0.11).closure < 0.1);
   assert.ok(say(0.2).closure > 0.9);
   assert.ok(say(0.3).closure < 0.1);
+});
+
+test("invalid cached weights fail before interpolation", () => {
+  const rest = { weights: {}, closure: 0 };
+  const keys = [key(0, rest), key(1, rest)];
+  keys[0][1] = null;
+  assert.throws(
+    () => playback({ keys, energy: [0], words: [] }),
+    /Invalid lip sync track/,
+  );
 });
 
 test("repeated phones need a blank frame between them", () => {
