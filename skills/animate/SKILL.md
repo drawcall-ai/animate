@@ -1,6 +1,6 @@
 ---
 name: animate
-description: Author or refine procedural character motion with @drawcall/animate on Three.js rigs, including human and creature movement, acting, facial expressions, lip sync and contact.
+description: Author or refine procedural character motion with @drawcall/animate on Three.js rigs, including human and creature movement, hair and clothing, acting, facial expressions, lip sync and contact.
 ---
 
 ### Make the action readable
@@ -26,6 +26,14 @@ Store a planted foot in world space and a grip or touch relative to the object o
 A limb can reach its target yet flip at the middle joint. The pole steers the bend. For live turns, keep one `const bend = swivel()` per limb across interruptions. Use `bend(reach, preferredPole, rate * dt)` with both directions in body space. `reach` points from the limb’s base to the target. Rotate the result to world space. For seekable motion, animate a continuous pole path instead.
 
 Check another angle. A steady ankle can hide a dragging toe. Use `clearance` to select contact vertices in a known pose. Update world matrices after posing and measure gaps against the current surface. Check slip separately.
+
+### Hair and clothing
+
+Pose the body first. For a scripted turn, let the hem trail the hips, swing past them as they stop, then settle. For seekable motion, sample a `curve` at scene time minus the delay.
+
+For unpredictable movement, try simulating points in world space at a fixed timestep. Sample or interpolate the moving attachments and collision shapes at each step. Reset the points and their velocities on teleport. Preserve segment lengths and link neighboring chains where fabric joins them.
+
+Aim bones from root to tip. Swing each segment from its rest direction in its parent’s frame to carry the parent’s roll. Near the opposite of the rest direction, a small target change can flip the bone. Use `orient` with a world rotation that also controls roll. Check the deformed surface through a sharp turn, a high step and a sudden stop. A boot can pierce the hem even when the ankle clears it.
 
 ### Human arms and hands
 
