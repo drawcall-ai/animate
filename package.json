@@ -3,7 +3,10 @@
   "version": "0.0.0-mvp",
   "private": true,
   "type": "module",
-  "exports": "./dist/animate.js",
+  "exports": {
+    ".": "./dist/animate.js",
+    "./lip-sync": "./dist/lip-sync.js"
+  },
   "types": "./dist/animate.d.ts",
   "files": [
     "dist",
@@ -15,11 +18,44 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "three": ">=0.185.0 <1"
+    "three": ">=0.185.0 <1",
+    "@drawcall/cache": "^0.9.1",
+    "@audio/decode": "^3.16.2",
+    "@audio/resample-sinc": "^1.4.0",
+    "@huggingface/transformers": "^3.8.1",
+    "cmu-pronouncing-dictionary": "^3.0.0"
   },
   "devDependencies": {
     "@types/three": "0.185.0",
     "three": "0.185.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@drawcall/cache": "0.9.1",
+    "@audio/decode": "3.16.2",
+    "@audio/resample-sinc": "1.4.0",
+    "@huggingface/transformers": "3.8.1",
+    "cmu-pronouncing-dictionary": "3.0.0"
+  },
+  "imports": {
+    "#prepare": {
+      "node": "./dist/speech/prepare.js",
+      "default": "./dist/speech/browser.js"
+    }
+  },
+  "peerDependenciesMeta": {
+    "@drawcall/cache": {
+      "optional": true
+    },
+    "@audio/decode": {
+      "optional": true
+    },
+    "@audio/resample-sinc": {
+      "optional": true
+    },
+    "@huggingface/transformers": {
+      "optional": true
+    },
+    "cmu-pronouncing-dictionary": {
+      "optional": true
+    }
   }
 }

@@ -268,3 +268,4 @@ export function hand(wrist: Object3D) {
     tip(0, 0.56 * bend, 0);
   };
 }
+export { face, type Expression, type Mouth } from "./face.js";

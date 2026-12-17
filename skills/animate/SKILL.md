@@ -1,6 +1,6 @@
 ---
 name: animate
-description: Author or refine procedural character motion with @drawcall/animate on Three.js rigs, including human and creature movement, acting and contact.
+description: Author or refine procedural character motion with @drawcall/animate on Three.js rigs, including human and creature movement, acting, facial expressions, lip sync and contact.
 ---
 
 ### Make the action readable
@@ -13,7 +13,7 @@ When weight or speed matters, compare preparation, contact and recovery timing w
 
 Use the root for travel. Even at constant speed, each push changes the body. In a sprint the pelvis sinks over the supporting leg and rebounds into flight. The chest dips then rises, turning against the pelvis. Shoulders lead the arms while the gaze stays steadier. If a planted foot pulls the hips back, try rolling onto the toe or lifting off sooner.
 
-Intent can change faster than momentum. A character can look back while still moving forward, braking before pushing back. Test turns off either foot and check that the swinging foot clears the supporting leg. Facial reactions can anticipate speech or outlast it.
+Intent can change faster than momentum. A character can look back while still moving forward, braking before pushing back. Test turns off either foot and check that the swinging foot clears the supporting leg.
 
 For fixed timing, sample `curve` at scene time. It reuses its output array, so copy a sample before taking another. When input interrupts a movement, carry both pose and velocity forward. Restarting a curve from the current pose introduces a pause. In a handoff, let contact decide when control transfers, even if dialogue ends early. Let the hands follow an incoming object while slowing it down.
 
@@ -44,3 +44,25 @@ fingers({ curl: hold, index: { curl: touch }, thumb: { opposition: pinch } })
 ```
 
 Use `roll` to share palm rotation with the forearm. On release, open before withdrawing to clear the prop. If blending world rotations folds the wrist backward, `{ roll, local: wristBend }` follows the forearm.
+
+### Faces and dialogue
+
+Give the listener a reaction before the first word and let it evolve through pauses. A glance can lead a turn. Keep a smile in the cheeks and eyes so it reads even when the lips press together.
+
+For recorded English, use the `@drawcall/cache` Vite plugin. Keep the load literal so the plugin finds it. Match what was actually said, spelling out numbers.
+
+```js
+import { face } from "@drawcall/animate"
+import { CachedLipSyncLoader } from "@drawcall/animate/lip-sync"
+
+const act = face(model)
+const say = await new CachedLipSyncLoader().loadAsync({
+  audio: "/welcome.mp3", text: "Welcome back!"
+})
+
+function update(smile) {
+  act({ mouthSmileLeft: smile, mouthSmileRight: smile, cheekSquintLeft: smile * .4, cheekSquintRight: smile * .4 }, say(audio.currentTime))
+}
+```
+
+Use the audible position for speech so pauses and seeks stay in sync. Time gestures around `say.words`. Pass the expression and speech together so an open jaw yields to M, B and P. Check these closures on the actual face, including the teeth.
