@@ -22,7 +22,7 @@ test("the bundled aligner separates both M closures in Mama", async () => {
 
 test("invalid cached weights fail before interpolation", () => {
   const rest = { weights: {}, closure: 0 };
-  const keys = [key(0, rest), key(1, rest)];
+  const keys: unknown[][] = [key(0, rest), key(1, rest)];
   keys[0][1] = null;
   assert.throws(
     () => playback({ keys, energy: [0], words: [] }),

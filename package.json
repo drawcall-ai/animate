@@ -15,7 +15,7 @@
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc",
-    "test": "npm run build && node --test test/*.mjs",
+    "test": "npm run build && tsc -p test && tsx --test test/*.test.ts",
     "prepack": "npm run build"
   },
   "peerDependencies": {
@@ -37,7 +37,8 @@
     "cmu-pronouncing-dictionary": "3.0.0",
     "fft.js": "4.0.4",
     "onnxruntime-web": "1.31.1",
-    "@types/node": "22.20.8"
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16"
   },
   "imports": {
     "#prepare": {
