@@ -17,51 +17,26 @@
     "test": "npm run build && tsc -p test && tsx --test test/*.test.ts",
     "prepack": "npm run build"
   },
+  "dependencies": {
+    "@audio/decode": "3.16.2",
+    "@audio/resample-sinc": "1.4.0",
+    "cmu-pronouncing-dictionary": "3.0.0",
+    "fft.js": "4.0.4"
+  },
   "peerDependencies": {
     "three": ">=0.185.0 <1",
-    "@drawcall/cache": "^0.9.1",
-    "@audio/decode": "^3.16.2",
-    "@audio/resample-sinc": "^1.4.0",
-    "cmu-pronouncing-dictionary": "^3.0.0",
-    "fft.js": "^4.0.4",
-    "onnxruntime-web": "^1.31.1"
+    "@drawcall/cache": "^0.15.2"
   },
   "devDependencies": {
     "@types/three": "0.185.0",
     "three": "0.185.0",
     "typescript": "5.9.3",
-    "@drawcall/cache": "0.9.1",
-    "@audio/decode": "3.16.2",
-    "@audio/resample-sinc": "1.4.0",
-    "cmu-pronouncing-dictionary": "3.0.0",
-    "fft.js": "4.0.4",
-    "onnxruntime-web": "1.31.1",
+    "@drawcall/cache": "0.15.2",
     "@types/node": "22.20.8",
     "tsx": "4.23.16"
   },
-  "imports": {
-    "#prepare": {
-      "node": "./dist/speech/prepare.js",
-      "default": "./dist/speech/browser.js"
-    }
-  },
   "peerDependenciesMeta": {
     "@drawcall/cache": {
-      "optional": true
-    },
-    "@audio/decode": {
-      "optional": true
-    },
-    "@audio/resample-sinc": {
-      "optional": true
-    },
-    "cmu-pronouncing-dictionary": {
-      "optional": true
-    },
-    "fft.js": {
-      "optional": true
-    },
-    "onnxruntime-web": {
       "optional": true
     }
   },
