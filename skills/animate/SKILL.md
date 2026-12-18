@@ -57,7 +57,7 @@ Use `roll` to share palm rotation with the forearm. On release, open before with
 
 Give the listener a reaction before the first word and let it evolve through pauses. A glance can lead a turn. Let a smile reach the cheeks and eyes.
 
-For recorded English, use the `@drawcall/cache` Vite plugin. Keep the load literal so the plugin finds it. Match what was actually said, spelling out numbers.
+For recorded English, put `cache()` from `@drawcall/cache/vite` before plugins that transform source. Keep the load literal so the plugin finds it. Match what was actually said, spelling out numbers.
 
 ```js
 import { face } from "@drawcall/animate"

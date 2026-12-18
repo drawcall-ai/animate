@@ -1,23 +1,40 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { CachedLipSyncLoader } from "@drawcall/animate/lip-sync";
 import { viterbi } from "../dist/speech/ctc.js";
-import { prepare } from "../dist/speech/prepare.js";
 import { key, playback } from "../dist/speech/track.js";
 
-test("the bundled aligner separates both M closures in Mama", async () => {
+test("the loader aligns both M closures and rechecks the recording on a cache hit", async (t) => {
+  const cwd = process.cwd();
+  const root = mkdtempSync(join(tmpdir(), "animate-"));
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(root, { recursive: true, force: true });
+  });
+  process.chdir(root);
+  mkdirSync("public");
   // eSpeak NG 1.52, default English voice, resampled to 16 kHz.
-  const audio = readFileSync(new URL("mama.flac", import.meta.url));
-  const track = await prepare(
-    "data:audio/flac;base64," + audio.toString("base64"),
-    "Mama",
-  );
-  const say = playback(track);
+  copyFileSync(new URL("mama.flac", import.meta.url), "public/mama.flac");
+  const loader = new CachedLipSyncLoader();
+  const line = { audio: "/mama.flac", text: "Mama" };
+  const say = await loader.loadAsync(line);
   assert.ok(say(0.04).closure > 0.9);
   assert.ok(say(0.11).closure < 0.1);
   assert.ok(say(0.2).closure > 0.9);
   assert.ok(say(0.3).closure < 0.1);
+  const cached = await loader.loadAsync(line);
+  assert.deepEqual(cached.words, say.words);
+  unlinkSync("public/mama.flac");
+  await assert.rejects(loader.loadAsync(line), /mama.flac/);
 });
 
 test("invalid cached weights fail before interpolation", () => {

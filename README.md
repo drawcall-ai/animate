@@ -4,10 +4,10 @@ Author procedural motion directly on Three.js skeletons. Sample timed poses with
 
 The bundled `animate` skill shows how to choreograph movement, contact and dialogue.
 
-Use `face(model)` with ARKit expressions. For recorded English dialogue, install the optional speech dependencies and enable `cache()` from `@drawcall/cache/vite` in Vite 8 or later.
+Use `face(model)` with ARKit expressions. For recorded English dialogue, enable `cache()` from `@drawcall/cache/vite` in Vite 8 or later.
 
 ```sh
-npm install @drawcall/cache @audio/decode @audio/resample-sinc cmu-pronouncing-dictionary fft.js onnxruntime-web
+npm install @drawcall/animate @drawcall/cache
 ```
 
 Node prepares dialogue locally using the bundled English aligner. Browsers load only the prepared timing and mouth data. Play the recording separately.

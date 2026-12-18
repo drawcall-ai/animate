@@ -1,9 +1,7 @@
 /// <reference types="node" />
 import decode from "@audio/decode";
 import resample from "@audio/resample-sinc";
-import { publicURL } from "@drawcall/cache";
 import { readFileSync } from "node:fs";
-import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
 import { mfcc, FEATURES, RATE, HOP, WINDOW } from "./mfcc.js";
 import { viterbi } from "./ctc.js";
 import { articulate } from "./articulation.js";
@@ -15,10 +13,27 @@ const PHONES =
   "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(
     " ",
   );
-// The threaded WASM backend fetches a file: worker URL, which Node cannot load.
-env.wasm.numThreads = 1;
-const aligner = new URL("../../aligner/english.onnx", import.meta.url);
-let session: Promise<InferenceSession> | undefined;
+const model = new WebAssembly.Module(
+  readFileSync(new URL("../../aligner/english.wasm", import.meta.url)),
+);
+
+function predict(features: Float32Array, frames: number) {
+  const { memory, input, run } = new WebAssembly.Instance(model).exports;
+  if (
+    !(memory instanceof WebAssembly.Memory) ||
+    typeof input !== "function" ||
+    typeof run !== "function"
+  )
+    throw Error("Invalid English aligner");
+  const start = input(frames);
+  if (!start) throw Error("Recording too large for the English aligner");
+  new Float32Array(memory.buffer, start, features.length).set(features);
+  return new Float32Array(
+    memory.buffer,
+    run(frames),
+    frames * (PHONES.length + 1),
+  );
+}
 
 function measureEnergy(samples: Float32Array) {
   const step = RATE / ENERGY_RATE;
@@ -36,7 +51,7 @@ function measureEnergy(samples: Float32Array) {
   return smooth.map((v) => Math.round((v / peak) * 255));
 }
 
-export async function prepare(audio: string, text: string): Promise<Track> {
+export async function prepare(audio: Uint8Array, text: string): Promise<Track> {
   const words = text
     .replaceAll("’", "'")
     .match(/[\p{L}\p{N}]+(?:'[\p{L}]+)*/gu);
@@ -49,11 +64,7 @@ export async function prepare(audio: string, text: string): Promise<Track> {
     if (token < 0) throw Error("Unknown phone " + arpabet);
     return token;
   });
-  const response = await fetch(publicURL(audio));
-  if (!response.ok)
-    throw Error("Could not load " + audio + " (" + response.status + ")");
-
-  const decoded = await decode(new Uint8Array(await response.arrayBuffer()));
+  const decoded = await decode(audio);
   const samples = resample(decoded.channelData[0], {
     from: decoded.sampleRate,
     to: RATE,
@@ -61,18 +72,8 @@ export async function prepare(audio: string, text: string): Promise<Track> {
   const energy = measureEnergy(samples);
   const features = mfcc(samples);
   const frames = features.length / FEATURES;
-  const input = new Tensor("float32", features, [1, frames, FEATURES]);
-  session ??= InferenceSession.create(readFileSync(aligner)).catch(
-    (error: unknown) => {
-      session = undefined;
-      throw error;
-    },
-  );
-  const { logits } = await (await session).run({ mfcc: input });
-  if (!(logits?.data instanceof Float32Array))
-    throw Error("Expected float32 phone scores");
   const spans = viterbi(
-    logits.data,
+    predict(features, frames),
     frames,
     PHONES.length + 1,
     target,
